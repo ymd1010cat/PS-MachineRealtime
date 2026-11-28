@@ -17,9 +17,9 @@ f_small = ImageFont.truetype(FONT + "msyh.ttc", 17)
 d.rectangle([0, 0, 5, H], fill=(255, 176, 64))
 
 x0 = 36
-d.text((x0, 34), "机器实时运转", font=f_title, fill=(245, 247, 252))
-d.text((x0, 90), "Realtime Machines  ·  v1.0.0", font=f_sub, fill=(255, 176, 64))
-d.text((x0, 126), "把过夜结算的机器改为白天持续实时推进", font=f_body, fill=(190, 197, 210))
+d.text((x0, 58), "机器实时运转", font=f_title, fill=(245, 247, 252))
+d.text((x0, 114), "Realtime Machines  ·  v1.0.0", font=f_sub, fill=(255, 176, 64))
+d.text((x0, 150), "把过夜结算的机器改为白天持续实时推进", font=f_body, fill=(190, 197, 210))
 
 features = [
     ("实时进度条", "原版 tooltip 风格 · 三行状态与进度"),
@@ -27,15 +27,12 @@ features = [
     ("材料感知", "没料显示等待原料，不假走进度"),
     ("过夜不双产出", "夜间屏蔽原版派发，进度保留"),
 ]
-y = 182
+y = 214
 for name, desc in features:
     d.text((x0, y), "• " + name, font=f_body, fill=(98, 214, 132))
     d.text((x0 + 18, y + 24), desc, font=f_small, fill=(168, 176, 192))
-    y += 50
+    y += 54
 
-d.text((x0, 384), "Probably Stolen 0.46D  ·  原生 ModLoader", font=f_small, fill=(150, 158, 172))
-d.text((x0, 410), "作者：ymd1010cat", font=f_small, fill=(150, 158, 172))
-d.text((x0, 442), "右侧为游戏内实机截图（熔炉 · 运行中）", font=f_small, fill=(120, 128, 142))
 
 # right: real in-game screenshot, framed (leave 470px for the text column)
 shot = Image.open("dist/workshop/screenshots/11-running-furnace.png").convert("RGB")
