@@ -79,6 +79,9 @@ namespace MachineRealtime
             RenderStateLine(builder, st, id);
             RenderProgressBar(builder, st);
             RenderDetail(builder, st);
+            // 收尾换行：否则原版 tooltip 的后续内容（产出说明等）会直接接在
+            // "进度: 66% (21s)" 后面，变成"进度: 66% (21s)放入容器后即可产出水..."。
+            builder.NextLine();
         }
 
         // ---------------- 渲染：状态行 ----------------
@@ -119,6 +122,8 @@ namespace MachineRealtime
                     RenderHandler.ColorPalette.None,
                     RenderHandler.ColorPalette.None,
                     RenderHandler.ColorPalette.None);
+                // 状态行单独一行，进度条另起一行（避免"[实时] 运行中[####----] 进度: ..."挤在一起）
+                builder.NextLine();
             }
             catch (Exception e)
             {
