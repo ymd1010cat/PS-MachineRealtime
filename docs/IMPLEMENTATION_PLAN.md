@@ -729,3 +729,8 @@ scripts\tools\dotnet\dotnet.exe build mods\machine-realtime\MachineRealtime.cspr
 - 待测：P2-2（卖机器缓存清理）、P2-3（停用/重装读档）、P2-4（正常游玩回归：删 `dev.txt`/关测试顾客）、
   P2-5（极端秒数 5/300）、P2-6（转换器场景，可选）、P2-7（新档/切档）、P2-8（卸载重装）。
 - 已按用户决定跳过：P2-9（售货机实时化测试，见 §16.9）。
+- P2-2 测试方式修正：**普通顾客不会购买机器**。依据：机器物品类型为 `MACHINE`，而
+  `ContainerHelper.CanContainerStoredItem` 对 `IsGameItemType("MACHINE")` 直接 `return false`，
+  机器无法放入展示柜/货架/背包等售卖位，顾客只购买售卖位上的物品；唯一机器交易渠道是
+  Dr Jackson（`drJacksonMachinesBought`，买入机器）。因此 P2-2 改为**拾取/搬走一台运行中的机器**
+  （等价于"从店里移除"），验证 `matched` 数量下降与缓存清理。
