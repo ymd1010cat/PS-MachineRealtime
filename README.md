@@ -5,7 +5,7 @@
 
 - 游戏版本：**0.46D**（Mono 构建）
 - 加载方式：游戏**自带原生 ModLoader**（`IMod` + `manifest.xml`），**不需要 MelonLoader / EZapi**
-- 当前状态：M1~M4 已实现（机器清单 dump → 实时引擎 → 多机器白名单/电力门控 → tooltip UI），待集中实机测试
+- 当前状态：M1~M4 已实现；**P0 实机验收已通过**（过夜双产出/稳定性/存档兼容/售货机防呆），P1/P2 待测
 
 ## AI-Assisted Development
 

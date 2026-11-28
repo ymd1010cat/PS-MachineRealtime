@@ -679,3 +679,18 @@ scripts\tools\dotnet\dotnet.exe build mods\machine-realtime\MachineRealtime.cspr
   2. 打印机的原版 tooltip 在 `STATE_WORKING` 时自带进度条（`RichTextBuilder.AddProgressBar`），
      我们不重复画条，只补"百分比/剩余秒/暂停/空闲"文字；非进度型机器（熔炉）才额外画条。
 - 待实机验收：§11 M2 行的 ①~⑤。
+
+
+### 16.7 P0 实机验收记录（2026-11-28，用户实测）
+
+- 环境：0.46D Mono；DLL 58,880 B（含 Debug 测试开关）；`dev.txt` 已启用 F9 调试面板；
+  ModConfig「实时进度一圈秒数」调 10；开启【Debug】关闭普通顾客生成 + `machine-realtime: skip night`。
+- **P0 全部通过**：
+  - P0-1 过夜双产出：通过（产物只按一个周期增加；`night guard: masked/restored` 正常）
+  - P0-2 UI 稳定性：通过（悬浮各机器无卡顿、无 `tooltip render error`）
+  - P0-3 引擎稳定性：通过（`heartbeat` 持续递增，无 `tick error`）
+  - P0-4 存档兼容：通过（停用/启用 Mod 后读档正常）
+  - P0-5 售货机防呆：通过（默认关闭，未参与实时结算）
+  - P0-6 打印机产出不丢不重：通过（每件消耗 1 chip、产出 1 件）
+- 仍待测试：P1（核心功能/UI 四态/M3 五台机器/拖拽回归/夜间进度保留）、P2（边界/兼容/长时间挂机）。
+- 测试开关（`test_disable_customers`、`dev.txt`、`skip night`）仅用于 Debug，正式游玩需关闭/删除。
