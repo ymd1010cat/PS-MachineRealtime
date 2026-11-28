@@ -18,7 +18,7 @@ d.rectangle([0, 0, 5, H], fill=(255, 176, 64))
 
 x0 = 36
 d.text((x0, 58), "机器实时运转", font=f_title, fill=(245, 247, 252))
-d.text((x0, 114), "Realtime Machines  ·  v1.0.0", font=f_sub, fill=(255, 176, 64))
+d.text((x0, 114), "Realtime Machines", font=f_sub, fill=(255, 176, 64))
 d.text((x0, 150), "把过夜结算的机器改为白天持续实时推进", font=f_body, fill=(190, 197, 210))
 
 features = [
