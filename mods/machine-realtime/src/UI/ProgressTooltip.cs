@@ -77,7 +77,11 @@ namespace MachineRealtime
             }
 
             RenderStateLine(builder, st, id);
+            // 空闲（等待原料）只显示状态行，不画空进度条（避免"[        ]"这种空槽视觉噪音）
+            if (st.Idle) return;
+
             RenderProgressBar(builder, st);
+            builder.NextLine();       // 进度条单独一行
             RenderDetail(builder, st);
             // 收尾换行：否则原版 tooltip 的后续内容（产出说明等）会直接接在
             // "进度: 66% (21s)" 后面，变成"进度: 66% (21s)放入容器后即可产出水..."。
@@ -197,7 +201,6 @@ namespace MachineRealtime
                     int seconds = (int)Math.Ceiling(Math.Max(0f, st.Remaining));
                     text = Loc("rt_ui_detail", pct, seconds);
                 }
-
                 RenderHandler.ColorPalette color = st.Paused
                     ? RenderHandler.ColorPalette.LightRed
                     : RenderHandler.ColorPalette.VeryLightGray;
