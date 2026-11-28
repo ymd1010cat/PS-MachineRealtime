@@ -10,6 +10,7 @@ namespace MachineRealtime
         public float Remaining;
         public bool Paused;
         public bool Idle;              // 进度型机器：没有在加工
+        public bool OutputBlocked;     // 进度型机器：进度已满但原版拒绝完成（通常是输出槽被占）
         public bool Unknown;           // 状态不符合预期（UI 只显示"未知状态"，绝不抛异常）
         public PauseReason Reason;
         public bool ProgressType;
@@ -210,6 +211,15 @@ namespace MachineRealtime
                     }
                     else if (st.ProgressTarget > 0)
                     {
+                        // 进度已到/超过目标但原版仍不完成：多数情况是输出槽被占用
+                        // （如 MachineDesequencer 的 handler 在 outputSlot.childItem != null 时直接 return）
+                        if (st.ProgressCurrent >= st.ProgressTarget)
+                        {
+                            st.OutputBlocked = true;
+                            st.Ratio = 1f;
+                            st.Remaining = 0f;
+                            return st;
+                        }
                         int speed = 1;
                         try { speed = item.IsTag(Tags.CurrentSpeed) ? item.GetTagReadonly(Tags.CurrentSpeed).GetInt() : 1; }
                         catch (Exception) { }

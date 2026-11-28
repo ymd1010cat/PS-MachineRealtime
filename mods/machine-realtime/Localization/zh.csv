@@ -32,3 +32,5 @@ rt_ui_paused,已暂停
 rt_ui_unknown,未知状态
 rt_ui_detail,进度: {0}% ({1}s)
 rt_ui_detail_unknown,进度: -- (数据不可用)
+rt_ui_output_blocked,输出槽已满：请取走产物
+rt_ui_output_blocked_detail,完成被阻塞：清空输出槽后才会完成

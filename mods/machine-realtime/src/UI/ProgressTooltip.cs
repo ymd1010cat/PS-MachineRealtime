@@ -98,6 +98,11 @@ namespace MachineRealtime
                     state = Loc("rt_ui_paused") + "：" + Loc(PauseReasonText.Key(st.Reason));
                     color = RenderHandler.ColorPalette.LightRed;
                 }
+                else if (st.OutputBlocked)
+                {
+                    state = Loc("rt_ui_output_blocked");
+                    color = RenderHandler.ColorPalette.Orange;
+                }
                 else if (st.Idle)
                 {
                     state = Loc("rt_ui_waiting");
@@ -137,6 +142,11 @@ namespace MachineRealtime
                     fill = RenderHandler.ColorPalette.Red;
                     background = RenderHandler.ColorPalette.VeryDarkRed;
                 }
+                else if (st.OutputBlocked)
+                {
+                    fill = RenderHandler.ColorPalette.Orange;
+                    background = RenderHandler.ColorPalette.VeryDarkGray;
+                }
                 else if (st.Idle)
                 {
                     fill = RenderHandler.ColorPalette.Yellow;
@@ -164,7 +174,11 @@ namespace MachineRealtime
             try
             {
                 string text;
-                if (st.Idle)
+                if (st.OutputBlocked)
+                {
+                    text = Loc("rt_ui_output_blocked_detail");
+                }
+                else if (st.Idle)
                 {
                     return;   // "等待原料"状态下不显示无意义的 0% / 0s
                 }

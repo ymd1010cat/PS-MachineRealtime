@@ -32,3 +32,5 @@ rt_ui_paused,paused
 rt_ui_unknown,unknown state
 rt_ui_detail,Progress: {0}% ({1}s)
 rt_ui_detail_unknown,Progress: -- (data unavailable)
+rt_ui_output_blocked,Output slot is full - collect the product
+rt_ui_output_blocked_detail,Completion blocked: empty the output slot first
