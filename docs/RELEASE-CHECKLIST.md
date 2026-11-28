@@ -1,6 +1,7 @@
 # 公开发布检查清单（创意工坊 / 手动包）
 
-> 状态：物品已提交，等待 Valve 自动内容检查 + 版务批准。批准前对其他用户隐藏。
+> 状态：✅ 工坊物品**已通过审核并上架**（<https://steamcommunity.com/sharedfiles/filedetails/?id=3847366527>）。
+> GitHub 仓库与 Release 1.0.0 均已公开。
 
 ## A. 上传前（已完成）
 

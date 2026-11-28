@@ -4,8 +4,8 @@
 
 - 链接：<https://steamcommunity.com/sharedfiles/filedetails/?id=3847366527>
 - PublishedFileId：**3847366527**（已写入 `dist/workshop/workshop_item.vdf`，后续版本更新复用此 ID）
-- 状态：首次提交后等待 Valve 自动内容检查 + 版务批准；**批准后请在网页端 Edit → Visibility 改 Public**，
-  不要用重新上传的方式改可见性（重传会刷新"最新版本"审核状态）。
+- 状态：✅ 已通过 Valve 审核并上架；订阅后游戏自动加载。
+  首次提交时的"等待自动检查 + 版务批准"流程已走完。
 
 ## 结论
 
