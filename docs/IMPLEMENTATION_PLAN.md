@@ -713,3 +713,11 @@ scripts\tools\dotnet\dotnet.exe build mods\machine-realtime\MachineRealtime.cspr
 - 新增诊断补丁：`DesequencerOutputDiagPatch`（`diag desequencer finish`）与 `WorkDetector` 的 `sigdiff` 日志。
 - 待进入 P2：全量 Mod 共存挂机、卖机器缓存清理、停用/重装读档、正常游玩回归（删 `dev.txt`、关测试开关）、
   `secondsPerCycle` 极端值、能源转换器/服务未订阅场景。
+
+
+### 16.9 P2 说明（售货机不测）
+
+- 用户决定**不测试 `vending_machine` 实时化**：售货机不是标准物品（其周期回调是 `VendingMachineHelper.HandleNight`
+  真实售卖结算，涉及库存/现金/统计），实时化没有明确收益且风险高。
+- 代码层面保持：`Content/machines.json` 中 `vending_machine.enabled = false`（默认关闭），规则支持但默认不启用；
+  若以后要启用，需单独评估经济影响。
