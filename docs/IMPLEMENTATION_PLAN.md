@@ -403,7 +403,7 @@ mods/machine-realtime/                     ← 开发目录（放进仓库；发
 <Manifest>
   <ID>machine_realtime</ID>                     <!-- 必需：≤64，[A-Za-z0-9_-. ]，不以 . 开头；= 玩家磁盘上的文件夹名 -->
   <Name>机器实时运转 | Realtime Machines</Name>
-  <Author><!-- 你的名字 --></Author>
+  <Author>ymd1010cat</Author>
   <ModVersion>0.1.0</ModVersion>
   <Description>夜间结算的机器改为白天持续实时推进，并显示实时进度条。</Description>
   <GameVersions><Version>0.46D</Version></GameVersions>
