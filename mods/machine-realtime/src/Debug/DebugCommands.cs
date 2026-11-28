@@ -20,7 +20,12 @@ namespace MachineRealtime
                     "machine-realtime: toggle engine", () =>
                     {
                         engine.Enabled = !engine.Enabled;
-                        log.Log(ModInfo.LogPrefix + "engine enabled = " + engine.Enabled);
+                        if (!engine.Enabled)
+                        {
+                            try { guard.RestoreAll("toggle-engine-off"); } catch (Exception) { }
+                        }
+                        log.Log(ModInfo.LogPrefix + "engine enabled = " + engine.Enabled
+                                + (engine.Enabled ? "" : " (vanilla overnight settlement restored)"));
                     }, false);
                 ModHelper.AddDebugFunction(ModInfo.Id, ModHelper.DEBUG_CATEGORY_MODDING,
                     "machine-realtime: reload rules", () =>

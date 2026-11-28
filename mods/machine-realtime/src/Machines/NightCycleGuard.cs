@@ -22,6 +22,10 @@ namespace MachineRealtime
         private readonly ModLog _log;
         private bool _installed;
 
+        /// <summary>引擎引用：引擎被关闭（ModConfig「启用实时运转」= false / 调试命令 toggle engine）时，
+        /// 不再屏蔽原版夜间派发，保证"关掉 Mod 实时驱动"能真正回到原版过夜结算。</summary>
+        public RealtimeEngine Engine;
+
         public NightCycleGuard(RuleSet rules, ModLog log)
         {
             _rules = rules;
@@ -63,6 +67,15 @@ namespace MachineRealtime
         public void MaskAll()
         {
             if (_rules != null) _rules.EnsureLoaded();
+
+            // 引擎被关闭时：不屏蔽原版夜间派发，让原版结算照常工作（A/B 对照必须如此）
+            if (Engine != null && !Engine.Enabled)
+            {
+                if (IsMasked) RestoreAll("engine-disabled");
+                _log?.Log(ModInfo.LogPrefix + "night guard: engine disabled, skip masking (vanilla settlement stays intact)");
+                return;
+            }
+
             RestoreAll("mask-reset");   // 幂等：先还原上一次残留
 
             List<GameItem> machines = MachineFinder.FindAll(_rules, _log);

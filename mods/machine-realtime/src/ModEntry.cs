@@ -45,6 +45,7 @@ namespace MachineRealtime
             Rules = new RuleSet(Log);
             Guard = new NightCycleGuard(Rules, Log);
             Engine = new RealtimeEngine(Rules, Guard, Log);
+            Guard.Engine = Engine;
             Tooltip = new ProgressTooltip(Rules, Log);
             Settings.ApplyTo(Rules);
             Settings.ApplyTo(Engine);
