@@ -20,3 +20,5 @@ docs/recon/raw/
 .vs/
 *.user
 Thumbs.db
+
+dist/

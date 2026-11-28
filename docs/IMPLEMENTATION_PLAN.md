@@ -731,8 +731,11 @@ scripts\tools\dotnet\dotnet.exe build mods\machine-realtime\MachineRealtime.cspr
   实时推进/`heartbeat`/过夜进度保留均正常）；
   **P2-5**（极端周期秒数 5 / 300：5 秒无水帧爆发产物、300 秒进度正确、无卡顿）；
   **P2-3**（停用本 Mod → 读档 → 重新启用 → 再读档：两次读档均正常、无坏档）；
-  **P2-8**（移走整个 mod 文件夹 → 纯原版读档 → 放回 → 再读档：原版忽略 `MR_*` 标签、重装后功能恢复）。
-- 待测：P2-7（新档/切档）、P2-6（转换器场景，可选）。
+  **P2-8**（移走整个 mod 文件夹 → 纯原版读档 → 放回 → 再读档：原版忽略 `MR_*` 标签、重装后功能恢复）；
+  **P2-7**（新档/切档：`matched` 重新统计、无跨档串进度、原存档不受影响）。
+- **P2 验收完成**（P2-6 转换器场景按可选跳过，P2-9 售货机按决定不测）。
+- 发布准备：版本号升至 `1.0.0`（manifest + ModInfo）、新增 `CHANGELOG.md`、README 状态更新、
+  确认 debug 测试项默认关闭（`test_disable_customers=false`、`vending_machine=false`、无 `dev.txt`）。
 - 已按用户决定跳过：P2-9（售货机实时化测试，见 §16.9）。
 - P2-2 测试方式修正：**普通顾客不会购买机器**。依据：机器物品类型为 `MACHINE`，而
   `ContainerHelper.CanContainerStoredItem` 对 `IsGameItemType("MACHINE")` 直接 `return false`，
