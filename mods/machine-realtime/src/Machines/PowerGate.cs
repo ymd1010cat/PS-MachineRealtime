@@ -31,6 +31,7 @@ namespace MachineRealtime
             "evaporator",     // MachineEvaporator: batterySlot.childItems>0 + DrawPowerSource
             "moisture_farm",  // MachineMoistureFarm: powerInv.childItem + CanDrawPowerSource
             "water_purifier", // MachinePurifier: powerInv.childItem + CanDrawPowerSource
+            "furnace",        // 熔炉也有电池插槽（用户确认要求走电池门；原版回调内部不查电池，但统一门控更一致）
         };
 
         public static PauseReason Check(GameItem machine, BatteryPolicy policy)
