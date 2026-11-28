@@ -734,3 +734,9 @@ scripts\tools\dotnet\dotnet.exe build mods\machine-realtime\MachineRealtime.cspr
   机器无法放入展示柜/货架/背包等售卖位，顾客只购买售卖位上的物品；唯一机器交易渠道是
   Dr Jackson（`drJacksonMachinesBought`，买入机器）。因此 P2-2 改为**拾取/搬走一台运行中的机器**
   （等价于"从店里移除"），验证 `matched` 数量下降与缓存清理。
+- P2-2 补充（2026-11-28 实测确认）：游戏**没有"家具库存"**，机器也不能放进容器/垃圾桶
+  （`MACHINE` 类型被 `CanContainerStoredItem` 拒绝），即原版没有"把机器收走"的操作路径。
+  因此 P2-2 的实际验证改为**规则重载**：`Content/machines.json` 把目标机器 `enabled` 置 false →
+  调试面板 `machine-realtime: reload rules` → 下一条 `heartbeat` 的 `matched` 下降、`status` 中该机器消失、
+  不再 `cycle fired`；改回 true 再重载 → `matched` 恢复。这条路径覆盖与"机器被移除"相同的
+  `FindAll` 刷新 + 缓存清理代码。
