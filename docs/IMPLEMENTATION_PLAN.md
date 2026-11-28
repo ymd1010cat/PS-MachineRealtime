@@ -721,3 +721,11 @@ scripts\tools\dotnet\dotnet.exe build mods\machine-realtime\MachineRealtime.cspr
   真实售卖结算，涉及库存/现金/统计），实时化没有明确收益且风险高。
 - 代码层面保持：`Content/machines.json` 中 `vending_machine.enabled = false`（默认关闭），规则支持但默认不启用；
   若以后要启用，需单独评估经济影响。
+
+
+### 16.10 P2 验收进度（滚动更新）
+
+- 已通过：**P2-1**（全量 Mod 共存挂机 10~15 分钟：`heartbeat` 持续、无 `tick error`、无崩溃/卡顿）。
+- 待测：P2-2（卖机器缓存清理）、P2-3（停用/重装读档）、P2-4（正常游玩回归：删 `dev.txt`/关测试顾客）、
+  P2-5（极端秒数 5/300）、P2-6（转换器场景，可选）、P2-7（新档/切档）、P2-8（卸载重装）。
+- 已按用户决定跳过：P2-9（售货机实时化测试，见 §16.9）。
