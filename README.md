@@ -10,10 +10,12 @@
 
 ## 下载
 
+- **GitHub Release**：<https://github.com/ymd1010cat/PS-MachineRealtime/releases/tag/v1.0.0>
+  （附件 `machine_realtime-1.0.0.zip` 为手动安装包）
 - **Steam 创意工坊**：<https://steamcommunity.com/sharedfiles/filedetails/?id=3847366527>
   （首次提交审核中，批准后可直接订阅，游戏自动加载）
-- **手动安装**：构建后把 `mods/machine-realtime/` 内容复制到 `<游戏目录>\Mods\machine_realtime\`；
-  正式 Release 会附带打包好的 `machine_realtime-<version>.zip`。
+- **手动安装**：解压 `machine_realtime-1.0.0.zip` 到 `<游戏目录>\Mods\machine_realtime\`；
+  或构建后把 `mods/machine-realtime/` 内容复制到该目录。
 
 ## AI-Assisted Development
 
