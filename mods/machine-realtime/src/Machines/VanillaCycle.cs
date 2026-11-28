@@ -25,7 +25,7 @@ namespace MachineRealtime
             {
                 if (updateStolen)
                 {
-                    try { StolenHelper.UpdateStolenItem(machine); } catch (Exception) { }
+                    UpdateStolen(machine);
                 }
 
                 Action<GameItem, GameInventory, SlotMarker> handler = machine.onCycleEndSlotItemFunc;
@@ -41,6 +41,15 @@ namespace MachineRealtime
                     try { CurrentConverterHelper.isNightCycle = previousNight; } catch (Exception) { }
                 }
             }
+        }
+
+        /// <summary>单独执行赃物状态刷新（原版 EndNight 在派发机器回调前会做）。
+        /// 非进度型机器的"空闲检测"需要在它之后再取签名，否则会把这层刷新误判成"机器在干活"。</summary>
+        public static void UpdateStolen(GameItem machine)
+        {
+            if (machine == null) return;
+            try { StolenHelper.UpdateStolenItem(machine); }
+            catch (Exception) { }
         }
     }
 }

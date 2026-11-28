@@ -249,8 +249,11 @@ namespace MachineRealtime
             {
                 acc -= seconds;
                 string before = SafeProgress(item);
+                // 非进度型机器：先做赃物刷新（原版 EndNight 的前置步骤），再取签名；
+                // 否则赃物标签的变化会被误判成"这台机器干活了"，空闲检测永远不触发。
+                if (!progressType && _rules.UpdateStolenOnCycle) VanillaCycle.UpdateStolen(item);
                 string sigBefore = progressType ? null : WorkDetector.FullSignature(item);
-                VanillaCycle.Invoke(item, _rules.SimulateNightContext, _rules.UpdateStolenOnCycle);
+                VanillaCycle.Invoke(item, _rules.SimulateNightContext, progressType && _rules.UpdateStolenOnCycle);
                 MachineState.BumpCycle(item);
                 MachineState.WriteLastDay(item);
                 CyclesInvoked++;
