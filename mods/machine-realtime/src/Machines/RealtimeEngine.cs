@@ -285,6 +285,7 @@ namespace MachineRealtime
                               + "/" + _rules.SecondsOf(rule).ToString("0") + "s"
                               + " state=" + state + " progress=" + progress
                               + " canPower=" + canPower + " battery=" + battery
+                              + " batteryDriven=" + PowerGate.IsBatteryDriven(item)
                               + (string.IsNullOrEmpty(diag) ? "" : " diag[" + diag + "]")
                               + " " + converter
                               + " paused=" + MachineState.IsPaused(item)

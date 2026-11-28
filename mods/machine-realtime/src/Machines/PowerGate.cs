@@ -1,23 +1,38 @@
 using System;
+using System.Collections.Generic;
 
 namespace MachineRealtime
 {
     internal enum BatteryPolicy
     {
-        Auto = 0,     // 电池槽里有电就按电池供电判定（多数机器如此），没有电池才退回店铺电网
+        Auto = 0,     // 电池槽里有东西就按电池供电判定
         Always = 1,   // 强制要求电池槽有电
-        Never = 2,    // 忽略电池槽，只看店铺电网
+        Never = 2,    // 忽略电池槽
     }
 
     /// <summary>
-    /// 电力门控（gateOnly：只判断能不能继续，不扣电）。检查顺序按用户要求：**先电力，后原料**。
+    /// 电力门控（gateOnly：只判断能不能继续，不扣电）。检查顺序：**先电力，后原料**。
+    ///
     ///   ① 机器开关（is_machinery_powered）
-    ///   ② 能源转换器：开着 → 无停电 → 转换器服务生效 → 店铺存在任一电力来源（反应堆/劫持/储电/电力服务，服务不存在则跳过）
-    ///   ③ 否则：电池槽里有东西 → 用原版 MachineHelper.CanPower 判定（有电才通过，不要求店铺总闸）
-    ///          电池槽空 → 看店铺总闸 isPowerOn；进度型机器此时按原版会拒绝（CannotPower）
+    ///   ② 若装了能源转换器：转换器开着 → 无停电 → 转换器服务生效 → 店铺存在任一电力来源
+    ///      （反应堆/劫持/储电/电力服务；服务不存在则跳过）
+    ///   ③ **机器自身的电池门**（关键）：原版这些机器的周期回调内部会做
+    ///      `MachineHelper.CanPower` / `CanDrawPowerSource(battery)`，所以**即使装了转换器也仍然要求电池槽有电**，
+    ///      否则会出现"进度条在走、但原版回调直接 return 不产出"的不一致。
+    ///   ④ 非电池驱动型机器（如熔炉）：转换器通过或店铺总闸通电即可。
     /// </summary>
     internal static class PowerGate
     {
+        /// <summary>周期回调内部自己检查电池电量的机器（来自 IL：CanPower / CanDrawPowerSource(battery)）。</summary>
+        private static readonly HashSet<string> BatteryDrivenIds = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "printer",        // MachinePrinter: CanPower(machine, batterySlot)
+            "desequencer",    // MachineDesequencer: CanDrawPowerSource(powerInv.childItem, usage)
+            "evaporator",     // MachineEvaporator: batterySlot.childItems>0 + DrawPowerSource
+            "moisture_farm",  // MachineMoistureFarm: powerInv.childItem + CanDrawPowerSource
+            "water_purifier", // MachinePurifier: powerInv.childItem + CanDrawPowerSource
+        };
+
         public static PauseReason Check(GameItem machine, BatteryPolicy policy)
         {
             if (machine == null) return PauseReason.NoRun;
@@ -39,7 +54,8 @@ namespace MachineRealtime
             catch (Exception) { }
             if (!machineOn) return PauseReason.MachinePoweredOff;
 
-            // ② 能源转换器优先
+            // ② 能源转换器（如果装了）：这一路的服务/电源条件
+            bool converterOk = false;
             GameItem converter = FindConverter(machine);
             if (converter != null)
             {
@@ -49,35 +65,60 @@ namespace MachineRealtime
                     if (CurrentConverterHelper.IsBlackedOut()) return PauseReason.Blackout;
                     if (!CurrentConverterHelper.IsServiceActive()) return PauseReason.ConverterServiceInactive;
                     if (!HasAnyStorePowerSource()) return PauseReason.PowerServiceInactive;
+                    converterOk = true;
                 }
                 catch (Exception) { }
-                return PauseReason.None;
             }
 
-            // ③ 电池槽优先（蒸发器/水分收集器/净水器/解序器/打印机的周期回调都以电池为电源）
+            // ③ 机器自身的电池门（原版周期回调会检查）
             GameSlotInventory batterySlot = null;
             try { batterySlot = MachineHelper.GetBatterySlot(machine); } catch (Exception) { }
             bool hasBattery = batterySlot != null && batterySlot.childItem != null;
 
-            if (policy != BatteryPolicy.Never && (hasBattery || policy == BatteryPolicy.Always))
+            bool batteryRequired = IsBatteryDriven(machine);
+            if (policy == BatteryPolicy.Always) batteryRequired = true;
+
+            if (policy != BatteryPolicy.Never && batteryRequired)
             {
+                if (!hasBattery) return PauseReason.CannotPower;
                 bool canPower;
                 try { canPower = MachineHelper.CanPower(machine, batterySlot); }
-                catch (Exception) { canPower = hasBattery; }
+                catch (Exception) { canPower = true; }
                 if (!canPower) return PauseReason.CannotPower;
                 return PauseReason.None;
             }
 
-            // ④ 店铺电网
+            // 电池槽里插了东西但机器不是"电池驱动型"：仍按电池判定（例如 SiphonHub 代理电池）
+            if (policy == BatteryPolicy.Auto && hasBattery)
+            {
+                bool canPower;
+                try { canPower = MachineHelper.CanPower(machine, batterySlot); }
+                catch (Exception) { canPower = true; }
+                if (!canPower) return PauseReason.CannotPower;
+                return PauseReason.None;
+            }
+
+            // ④ 非电池驱动型：转换器已通过就直接放行；否则看店铺总闸
+            if (converterOk) return PauseReason.None;
+
             bool storePower;
             try { storePower = store.isPowerOn; }
             catch (Exception) { storePower = false; }
             if (!storePower) return PauseReason.StorePowerOff;
-
-            // 进度型机器没有电池时，原版 CanPower 会拒绝启动
-            if (machine.IsTag(Tags.ProgressTypeMachine)) return PauseReason.CannotPower;
-
             return PauseReason.None;
+        }
+
+        /// <summary>机器是否属于"周期回调内部自己检查电池"的类型。</summary>
+        public static bool IsBatteryDriven(GameItem machine)
+        {
+            try
+            {
+                if (machine == null) return false;
+                if (machine.IsTag(Tags.ProgressTypeMachine)) return true;   // 店内进度型都用 CanPower(battery)
+                string id = machine.identifier;
+                return !string.IsNullOrEmpty(id) && BatteryDrivenIds.Contains(id);
+            }
+            catch (Exception) { return false; }
         }
 
         /// <summary>
