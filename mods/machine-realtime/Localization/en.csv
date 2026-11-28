@@ -23,6 +23,8 @@ rt_opt_seconds,Seconds per realtime cycle
 rt_opt_seconds_tip,Real seconds for one vanilla "overnight" cycle. Default 60; lower is faster (5-900).
 rt_opt_engine,Enable realtime machines
 rt_opt_engine_tip,Turn off to fall back to vanilla overnight settlement (useful for A/B compatibility tests).
+rt_opt_test_customers,[Debug] Disable normal customer spawns
+rt_opt_test_customers_tip,Debug only: stops normal customer generation to isolate inventory/overnight settlement tests. Turn off after testing.
 rt_ui_tag,[RT]
 rt_ui_running,running
 rt_ui_waiting,waiting for input

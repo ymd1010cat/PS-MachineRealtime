@@ -12,6 +12,7 @@ namespace MachineRealtime
         public ConfigEntry<bool> ShowTooltip;
         public ConfigEntry<int> SecondsPerCycle;
         public ConfigEntry<bool> EngineEnabled;
+        public ConfigEntry<bool> TestModeDisableCustomers;
 
         private bool _applied;
         private bool _engineApplied;
@@ -37,6 +38,10 @@ namespace MachineRealtime
                 s.EngineEnabled = cfg.Define("engine_enabled", true, ModInfo.DisplayName,
                     () => ModHelper.GetLocalized(ModInfo.Id, "rt_opt_engine", new object[0]),
                     () => ModHelper.GetLocalized(ModInfo.Id, "rt_opt_engine_tip", new object[0]), false);
+                // 仅供 Debug 测试：关闭普通顾客生成，便于库存结算测试
+                s.TestModeDisableCustomers = cfg.Define("test_disable_customers", false, ModInfo.DisplayName,
+                    () => ModHelper.GetLocalized(ModInfo.Id, "rt_opt_test_customers", new object[0]),
+                    () => ModHelper.GetLocalized(ModInfo.Id, "rt_opt_test_customers_tip", new object[0]), false);
             }
             catch (Exception e)
             {
@@ -63,6 +68,12 @@ namespace MachineRealtime
         public bool GetShowTooltip()
         {
             try { return ShowTooltip == null || ShowTooltip.Value; } catch { return true; }
+        }
+
+        /// <summary>【仅供 Debug 测试】是否关闭普通顾客生成。</summary>
+        public bool GetTestDisableCustomers()
+        {
+            try { return TestModeDisableCustomers != null && TestModeDisableCustomers.Value; } catch { return false; }
         }
 
         /// <summary>

@@ -100,3 +100,14 @@
 - ✅ M2：打印机/熔炉实时化 + 过夜屏蔽 + 门控 + tooltip 进度条
 - M3：更多机器（蒸发器/净水器/水分收集器/自动售货机）；进度的"丝滑"插值
 - M4：机器窗口内进度条 / 独立面板；电力细账（按进度扣电 + 中和夜扣）；飞船机器
+
+## Debug 测试开关（仅供 Debug 测试）
+
+> ⚠️ 以下功能**仅供 Debug / 破坏性测试**使用，正常游玩请保持关闭。
+
+| 设置项 / 命令 | 说明 |
+|---|---|
+| ModConfig → **【Debug】关闭普通顾客生成**（`test_disable_customers`，默认 false） | 开启后 Harmony 拦截 `StoreClientManager.GenerateClient()`（开店时的顾客生成入口），不再生成普通顾客，避免顾客买卖干扰库存/过夜结算测试；日志会打 `TEST MODE: customer spawn skipped (#N)`。**测试完记得关掉**。 |
+| 调试命令 `machine-realtime: skip night` | 直接调用 `PlayerStore.EndNight()` 执行一次完整过夜结算，省去回床睡觉。日志：`TEST: invoking PlayerStore.EndNight()` / `EndNight() returned OK`。 属于非常规调用，建议测试前存档备份。 |
+
+注意：关闭顾客生成只影响"普通顾客生成"，不会修改任何存档字段；关闭该选项并重启后立即恢复正常。

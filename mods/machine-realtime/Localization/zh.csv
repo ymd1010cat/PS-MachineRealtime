@@ -23,6 +23,8 @@ rt_opt_seconds,实时进度一圈秒数
 rt_opt_seconds_tip,进度条走完一个原版"过夜周期"需要的现实秒数。默认 60；数值越小机器越快，5~900。
 rt_opt_engine,启用实时运转
 rt_opt_engine_tip,关闭后恢复原版过夜结算（用于排查兼容问题时做 A/B 对比）。
+rt_opt_test_customers,【Debug】关闭普通顾客生成
+rt_opt_test_customers_tip,仅供 Debug 测试：开启后不再生成普通顾客，便于隔离库存/过夜结算测试。测试完请关闭。
 rt_ui_tag,[实时]
 rt_ui_running,运行中
 rt_ui_waiting,等待原料

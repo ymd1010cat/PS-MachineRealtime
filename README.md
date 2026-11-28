@@ -68,3 +68,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build_mod.ps1
 - M2 采用 **gateOnly**：白天实时推进只做电力门控、不额外扣电（电费仍按原版过夜结算）。
 - 能源转换器路径按"转换器服务 + 店铺电源"门控，不模拟原版白天的现金扣费。
 - `vending_machine` 默认关闭（它的周期回调是真实售卖结算，开启前请确认想要"持续售卖"）。
+
+## Debug 测试开关（仅供 Debug 测试）
+
+- ModConfig 的 **【Debug】关闭普通顾客生成**（默认关闭）：隔离顾客买卖对库存结算的干扰。
+- 调试命令 **machine-realtime: skip night**：一键执行一次完整过夜结算。
+
+> 详细说明见 [mods/machine-realtime/README.md](mods/machine-realtime/README.md)。

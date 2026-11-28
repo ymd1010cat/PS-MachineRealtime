@@ -74,6 +74,26 @@ namespace MachineRealtime
             {
                 ModHelper.AddDebugFunction(ModInfo.Id, ModHelper.DEBUG_CATEGORY_MODDING,
                     "machine-realtime: start engine", () => StartEngine("debug-console"), false);
+                ModHelper.AddDebugFunction(ModInfo.Id, ModHelper.DEBUG_CATEGORY_MODDING,
+                    "machine-realtime: skip night", () =>
+                    {
+                        Log.Log(ModInfo.LogPrefix + "TEST: invoking PlayerStore.EndNight() ...");
+                        try
+                        {
+                            PlayerStore store = PlayerStore.Instance;
+                            if (store == null)
+                            {
+                                Log.Warning(ModInfo.LogPrefix + "TEST: skip night failed, no PlayerStore instance.");
+                                return;
+                            }
+                            store.EndNight();
+                            Log.Log(ModInfo.LogPrefix + "TEST: EndNight() returned OK (overnight settlement executed).");
+                        }
+                        catch (Exception e)
+                        {
+                            Log.Warning(ModInfo.LogPrefix + "TEST: EndNight() threw: " + e.GetType().Name + " " + e.Message);
+                        }
+                    }, false);
             }
             catch (Exception) { }
 
