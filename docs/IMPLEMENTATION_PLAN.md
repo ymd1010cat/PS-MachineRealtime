@@ -729,9 +729,9 @@ scripts\tools\dotnet\dotnet.exe build mods\machine-realtime\MachineRealtime.cspr
   **P2-2**（运行中移除机器后的缓存清理：`matched` 下降、无报错、放回后恢复）；
   **P2-4**（正常游玩回归：删除 `dev.txt`、关闭测试顾客开关后：F9/F8 失效、顾客正常进店、无 `TEST MODE` 日志、
   实时推进/`heartbeat`/过夜进度保留均正常）；
-  **P2-5**（极端周期秒数 5 / 300：5 秒无水帧爆发产物、300 秒进度正确、无卡顿）。
-- 待测：P2-3（停用/重装读档）、P2-8（卸载重装）、P2-7（新档/切档）、
-  P2-6（转换器场景，可选）。
+  **P2-5**（极端周期秒数 5 / 300：5 秒无水帧爆发产物、300 秒进度正确、无卡顿）；
+  **P2-3**（停用本 Mod → 读档 → 重新启用 → 再读档：两次读档均正常、无坏档）。
+- 待测：P2-8（卸载重装）、P2-7（新档/切档）、P2-6（转换器场景，可选）。
 - 已按用户决定跳过：P2-9（售货机实时化测试，见 §16.9）。
 - P2-2 测试方式修正：**普通顾客不会购买机器**。依据：机器物品类型为 `MACHINE`，而
   `ContainerHelper.CanContainerStoredItem` 对 `IsGameItemType("MACHINE")` 直接 `return false`，
