@@ -114,3 +114,10 @@
 | 调试命令 `machine-realtime: skip night` | 直接调用 `PlayerStore.EndNight()` 执行一次完整过夜结算，省去回床睡觉。日志：`TEST: invoking PlayerStore.EndNight()` / `EndNight() returned OK`。 属于非常规调用，建议测试前存档备份。 |
 
 注意：关闭顾客生成只影响"普通顾客生成"，不会修改任何存档字段；关闭该选项并重启后立即恢复正常。
+
+## 本地化
+
+- 内置 **简体中文（`zh.csv`）+ English（`en.csv`）** 两份 UI 字符串；
+- 其他语言（游戏支持的 `fr/de/it/ja/ko/pl/ptbr/ru/es`）不做单独翻译，由加载器自动**回退到英文**，不会出现空 key/乱码；
+- 如需新增语言：在 `Localization/` 放与游戏 locale code 同名的 CSV（如 `fr.csv`）即可，无需改代码。
+  当前决定中英够用，暂不扩语言。
