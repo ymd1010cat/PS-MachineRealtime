@@ -194,22 +194,20 @@ namespace MachineRealtime
             bool progressType = item.IsTag(Tags.ProgressTypeMachine);
 
             // 非进度型机器（熔炉等）：用"库存签名"判断有没有料在干活。
-            //  - 玩家放料/取料（快速签名变化）→ 立刻 kickstart 一次，不等周期；
+            //  - 玩家放料/取料（快速签名变化）→ 从 0 开始计时，等满一个周期才产出（不做即时结算，
+            //    否则熔炉会"瞬间完成"；这是和进度型机器 kickstart 语义不同的地方）；
             //  - 连续几次周期回调都没有改变任何物品/标签 → 判定空闲，UI 显示"等待原料"，进度条不再假走。
             if (!progressType)
             {
                 if (WorkDetector.QuickChanged(item))
                 {
-                    _log?.Log(ModInfo.LogPrefix + "kickstart: " + SafeId(item) + " (inventory changed)");
-                    VanillaCycle.Invoke(item, _rules.SimulateNightContext, _rules.UpdateStolenOnCycle);
-                    MachineState.BumpCycle(item);
-                    MachineState.WriteLastDay(item);
-                    CyclesInvoked++;
+                    WorkDetector.Resync(item);
                     WorkDetector.SetIdle(item, false);
                     MachineState.SetIdle(item, false);
-                    float fresh = dt * speed;
-                    _acc[item] = fresh;
-                    MachineState.WriteAcc(item, fresh);
+                    _acc[item] = 0f;
+                    MachineState.WriteAcc(item, 0f);
+                    _log?.Log(ModInfo.LogPrefix + "input changed: " + SafeId(item)
+                              + " (start a fresh cycle, produce after " + seconds.ToString("0") + "s)");
                     return;
                 }
                 if (WorkDetector.IsIdle(item))

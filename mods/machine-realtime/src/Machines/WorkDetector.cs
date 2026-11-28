@@ -163,7 +163,8 @@ namespace MachineRealtime
             catch (Exception) { return false; }
         }
 
-        /// <summary>周期回调执行后调用：对比完整签名判断这次是否真的干活。</summary>
+        /// <summary>周期回调执行后调用：对比完整签名判断这次是否真的干活。同步更新快速签名，避免
+        /// "自己的产出改变了子物品列表 → 下一帧又被当成玩家放料" 的连锁误判。</summary>
         public static void OnCycle(GameItem item)
         {
             try
@@ -172,6 +173,7 @@ namespace MachineRealtime
                 string before = s.Full;
                 string after = FullSignature(item);
                 s.Full = after;
+                s.Quick = QuickSignature(item);
                 if (before != null && before == after)
                 {
                     s.Misses++;
@@ -185,6 +187,19 @@ namespace MachineRealtime
                     s.Misses = 0;
                     s.Idle = false;
                 }
+            }
+            catch (Exception) { }
+        }
+
+        /// <summary>外部（kickstart 等）改变机器状态后，把签名重新对齐，避免把自身改动误判成"玩家操作"。</summary>
+        public static void Resync(GameItem item)
+        {
+            try
+            {
+                State s = Get(item);
+                s.Quick = QuickSignature(item);
+                s.Full = FullSignature(item);
+                s.Misses = 0;
             }
             catch (Exception) { }
         }
