@@ -130,6 +130,9 @@ namespace MachineRealtime
                 keys.Sort(StringComparer.Ordinal);
                 foreach (string key in keys)
                 {
+                    // 排除本 Mod 自己的状态标签：我们自己每次都会写 MR_CYCLE / MR_LAST_DAY / MR_ACC 等，
+                    // 若计入签名，会导致"每次周期签名都变化"→ 永远无法判定空闲（假进度条就是这么来的）。
+                    if (key.StartsWith("MR_", StringComparison.Ordinal)) continue;
                     TagState t;
                     if (!state.dict.TryGetValue(key, out t) || t == null) continue;
                     sb.Append(key).Append('=')
@@ -164,13 +167,14 @@ namespace MachineRealtime
         }
 
         /// <summary>周期回调执行后调用：对比完整签名判断这次是否真的干活。同步更新快速签名，避免
-        /// "自己的产出改变了子物品列表 → 下一帧又被当成玩家放料" 的连锁误判。</summary>
-        public static void OnCycle(GameItem item)
+        /// "自己的产出改变了子物品列表 → 下一帧又被当成玩家放料" 的连锁误判。
+        /// beforeSignature 由调用方在 invoke 之前取（避免把我们自己的 MR_* 标签写入算作"有变化"）。</summary>
+        public static void OnCycle(GameItem item, string beforeSignature)
         {
             try
             {
                 State s = Get(item);
-                string before = s.Full;
+                string before = beforeSignature ?? s.Full;
                 string after = FullSignature(item);
                 s.Full = after;
                 s.Quick = QuickSignature(item);

@@ -249,6 +249,7 @@ namespace MachineRealtime
             {
                 acc -= seconds;
                 string before = SafeProgress(item);
+                string sigBefore = progressType ? null : WorkDetector.FullSignature(item);
                 VanillaCycle.Invoke(item, _rules.SimulateNightContext, _rules.UpdateStolenOnCycle);
                 MachineState.BumpCycle(item);
                 MachineState.WriteLastDay(item);
@@ -260,7 +261,7 @@ namespace MachineRealtime
 
                 if (!progressType)
                 {
-                    WorkDetector.OnCycle(item);
+                    WorkDetector.OnCycle(item, sigBefore);
                     if (WorkDetector.IsIdle(item))
                     {
                         _acc[item] = 0f;
