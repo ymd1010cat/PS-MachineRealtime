@@ -58,13 +58,17 @@ namespace MachineRealtime
                 bool nowPaused = reason != PauseReason.None;
                 if (wasPaused != nowPaused)
                 {
-                    item.ModifyTag(Tags.Paused, t => t.SetBool(nowPaused), true);
+                    // 必须 Enable：只 SetBool 不 Enable 的话 IsTag() 读不到，tooltip 会一直显示"运行中"
+                    item.ModifyTag(Tags.Paused, t => { t.Enable(); t.SetBool(nowPaused); }, true);
                 }
                 if (nowPaused)
                 {
                     string key = PauseReasonText.Key(reason);
                     string current = item.IsTag(Tags.PauseReason) ? item.GetTagReadonly(Tags.PauseReason).GetString() : "";
-                    if (current != key) item.ModifyTag(Tags.PauseReason, t => t.SetString(key), true);
+                    if (current != key)
+                    {
+                        item.ModifyTag(Tags.PauseReason, t => { t.Enable(); t.SetString(key); }, true);
+                    }
                 }
             }
             catch (Exception) { }
@@ -156,6 +160,22 @@ namespace MachineRealtime
                 st.Acc = ReadAcc(item);
                 st.Paused = IsPaused(item);
                 st.Reason = st.Paused ? ReadPauseReason(item) : PauseReason.None;
+
+                // 兜底：标签可能因异常/旧存档未写入，tooltip 以"实时门控结果"再核对一次，
+                // 避免出现"进度停住但 UI 显示运行中"的不一致。
+                if (!st.Paused)
+                {
+                    try
+                    {
+                        PauseReason live = PowerGate.Check(item, rules.BatteryCheck);
+                        if (live != PauseReason.None)
+                        {
+                            st.Paused = true;
+                            st.Reason = live;
+                        }
+                    }
+                    catch (Exception) { }
+                }
                 st.ProgressType = item.IsTag(Tags.ProgressTypeMachine);
                 st.Idle = st.ProgressType && !IsWorking(item);
 
