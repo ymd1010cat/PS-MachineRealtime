@@ -1,0 +1,192 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+
+namespace MachineRealtime
+{
+    /// <summary>
+    /// "有没有料在干活"的通用检测（用于非进度型机器，例如熔炉）。
+    /// 原理：
+    ///   - 周期回调执行前后各取一次机器（含子物品）的完整状态签名；
+    ///   - 签名变化 = 这次回调真的消耗/产出了东西 → 判定为"在干活"；
+    ///   - 连续 N 次没变化 → 判定为"等待原料/空闲"，UI 不再假走进度条；
+    ///   - 同时监听"快速签名"（子物品 id+数量）：一旦玩家放料/取料就立刻 kickstart 一次，
+    ///     不用等下一个周期。
+    /// 全部包在 try/catch 里，异常时退化为"视为有料"，绝不影响游戏。
+    /// </summary>
+    internal static class WorkDetector
+    {
+        private const int IdleAfterMisses = 2;
+
+        private sealed class State
+        {
+            public string Quick;
+            public string Full;
+            public int Misses;
+            public bool Idle;
+        }
+
+        private static readonly Dictionary<GameItem, State> States = new Dictionary<GameItem, State>();
+
+        public static void ResetAll()
+        {
+            try { States.Clear(); } catch (Exception) { }
+        }
+
+        public static void Prune(ICollection<GameItem> alive)
+        {
+            try
+            {
+                if (States.Count <= alive.Count + 4) return;
+                var dead = new List<GameItem>();
+                foreach (GameItem key in States.Keys)
+                {
+                    if (!alive.Contains(key)) dead.Add(key);
+                }
+                for (int i = 0; i < dead.Count; i++) States.Remove(dead[i]);
+            }
+            catch (Exception) { }
+        }
+
+        private static State Get(GameItem item)
+        {
+            State s;
+            if (!States.TryGetValue(item, out s))
+            {
+                s = new State();
+                States[item] = s;
+            }
+            return s;
+        }
+
+        public static bool IsIdle(GameItem item)
+        {
+            try
+            {
+                State s;
+                return States.TryGetValue(item, out s) && s.Idle;
+            }
+            catch (Exception) { return false; }
+        }
+
+        public static void SetIdle(GameItem item, bool idle)
+        {
+            try
+            {
+                State s = Get(item);
+                s.Idle = idle;
+                if (idle) s.Misses = IdleAfterMisses;
+            }
+            catch (Exception) { }
+        }
+
+        /// <summary>子物品 id + 数量的快速签名；变化通常意味着玩家放料/取料，需要立即 kickstart。</summary>
+        public static string QuickSignature(GameItem item)
+        {
+            try
+            {
+                List<GameItem> children = item.FindAllChildItems();
+                if (children == null) return "";
+                children.Sort((a, b) => string.Compare(a.identifier, b.identifier, StringComparison.Ordinal));
+                var sb = new StringBuilder();
+                foreach (GameItem c in children)
+                {
+                    if (c == null) continue;
+                    sb.Append(c.identifier).Append('#').Append(c.unitCount).Append(';');
+                }
+                return sb.ToString();
+            }
+            catch (Exception) { return ""; }
+        }
+
+        /// <summary>完整签名：快速签名 + 机器与子物品的标签值（检测液体等"不改变物品数量"的变化）。</summary>
+        public static string FullSignature(GameItem item)
+        {
+            try
+            {
+                List<GameItem> children = item.FindAllChildItems();
+                if (children == null) return "";
+                children.Sort((a, b) => string.Compare(a.identifier, b.identifier, StringComparison.Ordinal));
+                var sb = new StringBuilder();
+                AppendTags(sb, item);
+                foreach (GameItem c in children)
+                {
+                    if (c == null) continue;
+                    sb.Append(c.identifier).Append('#').Append(c.unitCount).Append('|');
+                    AppendTags(sb, c);
+                }
+                return sb.ToString();
+            }
+            catch (Exception) { return ""; }
+        }
+
+        private static void AppendTags(StringBuilder sb, GameItem item)
+        {
+            try
+            {
+                TagSystem state = item.state;
+                if (state == null || state.dict == null) return;
+                var keys = new List<string>(state.dict.Keys);
+                keys.Sort(StringComparer.Ordinal);
+                foreach (string key in keys)
+                {
+                    TagState t;
+                    if (!state.dict.TryGetValue(key, out t) || t == null) continue;
+                    sb.Append(key).Append('=')
+                      .Append(t.valueEnabled ? 1 : 0).Append(',')
+                      .Append(t.valueInt).Append(',')
+                      .Append(t.valueFloat.ToString("0.###")).Append(',')
+                      .Append(t.valueBool ? 1 : 0).Append(',')
+                      .Append(t.valueString ?? "").Append(';');
+                }
+            }
+            catch (Exception) { }
+        }
+
+        /// <summary>快速签名变化 → 返回 true（表示玩家放了料/取了料，应当立即 kickstart）。</summary>
+        public static bool QuickChanged(GameItem item)
+        {
+            try
+            {
+                string quick = QuickSignature(item);
+                State s = Get(item);
+                bool changed = s.Quick != null && s.Quick != quick;
+                s.Quick = quick;
+                if (changed)
+                {
+                    s.Idle = false;
+                    s.Misses = 0;
+                    s.Full = FullSignature(item);
+                }
+                return changed;
+            }
+            catch (Exception) { return false; }
+        }
+
+        /// <summary>周期回调执行后调用：对比完整签名判断这次是否真的干活。</summary>
+        public static void OnCycle(GameItem item)
+        {
+            try
+            {
+                State s = Get(item);
+                string before = s.Full;
+                string after = FullSignature(item);
+                s.Full = after;
+                if (before != null && before == after)
+                {
+                    s.Misses++;
+                    if (s.Misses >= IdleAfterMisses)
+                    {
+                        s.Idle = true;
+                    }
+                }
+                else
+                {
+                    s.Misses = 0;
+                    s.Idle = false;
+                }
+            }
+            catch (Exception) { }
+        }
+    }
+}

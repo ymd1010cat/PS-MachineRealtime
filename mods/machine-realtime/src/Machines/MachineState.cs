@@ -80,6 +80,19 @@ namespace MachineRealtime
             catch (Exception) { return false; }
         }
 
+        /// <summary>非进度型机器"没有料在干活"的标记（由 WorkDetector 判定），UI 显示"等待原料"。</summary>
+        public static void SetIdle(GameItem item, bool idle)
+        {
+            try { item.ModifyTag(Tags.Idle, t => { t.Enable(); t.SetBool(idle); }, true); }
+            catch (Exception) { }
+        }
+
+        public static bool IsIdle(GameItem item)
+        {
+            try { return item.IsTag(Tags.Idle) && item.GetTagReadonly(Tags.Idle).GetBool(); }
+            catch (Exception) { return false; }
+        }
+
         public static PauseReason ReadPauseReason(GameItem item)
         {
             try
@@ -177,7 +190,8 @@ namespace MachineRealtime
                     catch (Exception) { }
                 }
                 st.ProgressType = item.IsTag(Tags.ProgressTypeMachine);
-                st.Idle = st.ProgressType && !IsWorking(item);
+                // 进度型：STATE_READY/非工作 = 空闲；非进度型：由 WorkDetector 的 MR_IDLE 标记判定
+                st.Idle = st.ProgressType ? !IsWorking(item) : IsIdle(item);
 
                 if (st.ProgressType)
                 {

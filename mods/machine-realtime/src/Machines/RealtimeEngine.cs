@@ -62,6 +62,7 @@ namespace MachineRealtime
             _lastKick.Clear();
             _machines.Clear();
             _persistTimer = 2f;
+            try { WorkDetector.ResetAll(); } catch (Exception) { }
         }
 
         private void Tick(float dt)
@@ -190,6 +191,33 @@ namespace MachineRealtime
             float seconds = _rules.SecondsOf(rule);
             if (seconds <= 0.1f) return;
             float speed = _rules.SpeedOf(rule);
+            bool progressType = item.IsTag(Tags.ProgressTypeMachine);
+
+            // 非进度型机器（熔炉等）：用"库存签名"判断有没有料在干活。
+            //  - 玩家放料/取料（快速签名变化）→ 立刻 kickstart 一次，不等周期；
+            //  - 连续几次周期回调都没有改变任何物品/标签 → 判定空闲，UI 显示"等待原料"，进度条不再假走。
+            if (!progressType)
+            {
+                if (WorkDetector.QuickChanged(item))
+                {
+                    _log?.Log(ModInfo.LogPrefix + "kickstart: " + SafeId(item) + " (inventory changed)");
+                    VanillaCycle.Invoke(item, _rules.SimulateNightContext, _rules.UpdateStolenOnCycle);
+                    MachineState.BumpCycle(item);
+                    MachineState.WriteLastDay(item);
+                    CyclesInvoked++;
+                    WorkDetector.SetIdle(item, false);
+                    MachineState.SetIdle(item, false);
+                    float fresh = dt * speed;
+                    _acc[item] = fresh;
+                    MachineState.WriteAcc(item, fresh);
+                    return;
+                }
+                if (WorkDetector.IsIdle(item))
+                {
+                    MachineState.SetIdle(item, true);
+                    return;
+                }
+            }
 
             // 条件达成"即时启动"：进度型机器在 READY 且 chip/材料/CanStart 都满足时，
             // 不等下一个周期，立刻调用一次原版回调把工序启动起来（否则最多要等满一圈才反应）。
@@ -231,6 +259,19 @@ namespace MachineRealtime
                 _log?.Log(ModInfo.LogPrefix + "cycle fired: " + SafeId(item) + " (now " + CyclesInvoked + " total)"
                           + "  " + before + " -> " + after);
                 MachineState.WriteAcc(item, acc);   // 周期结算立即落盘
+
+                if (!progressType)
+                {
+                    WorkDetector.OnCycle(item);
+                    if (WorkDetector.IsIdle(item))
+                    {
+                        _acc[item] = 0f;
+                        MachineState.WriteAcc(item, 0f);
+                        MachineState.SetIdle(item, true);
+                        _log?.Log(ModInfo.LogPrefix + "idle: " + SafeId(item) + " (no material / no change)");
+                        return;
+                    }
+                }
             }
             _acc[item] = acc;
 
