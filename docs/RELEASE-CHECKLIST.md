@@ -14,8 +14,8 @@
 
 ## B. 批准后（立即执行）
 
-1. 从工坊页面 URL / steamcmd 输出取得 **PublishedFileId**（`id=数字`）；
-2. 填回 `dist/workshop/workshop_item.vdf` 的 `"publishedfileid"`；
+1. 从工坊页面 URL / steamcmd 输出取得 **PublishedFileId**（`id=数字`）→ 已取得：**3847366527**
+   （<https://steamcommunity.com/sharedfiles/filedetails/?id=3847366527>），已填回 vdf；
 3. 按需调可见性：
    - vdf 方式：`"visibility"` 改 `0`（公开）/ `2`（隐藏），重新 `workshop_build_item`；
    - 或直接在工坊页面编辑 Visibility；

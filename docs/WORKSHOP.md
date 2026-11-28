@@ -1,5 +1,12 @@
 # 分发 / 创意工坊
 
+## 工坊物品
+
+- 链接：<https://steamcommunity.com/sharedfiles/filedetails/?id=3847366527>
+- PublishedFileId：**3847366527**（已写入 `dist/workshop/workshop_item.vdf`，后续版本更新复用此 ID）
+- 状态：首次提交后等待 Valve 自动内容检查 + 版务批准；**批准后请在网页端 Edit → Visibility 改 Public**，
+  不要用重新上传的方式改可见性（重传会刷新"最新版本"审核状态）。
+
 ## 结论
 
 游戏内**没有**"上传到创意工坊"按钮：`ModWorkshop` 只提供查询/取消订阅（`Unsubscribe` / `OnUnsubscribed`），
