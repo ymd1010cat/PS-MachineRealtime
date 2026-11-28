@@ -1,5 +1,5 @@
 param(
-    [string]$GameDir = "D:\SteamLibrary\steamapps\common\Probably Stolen",
+    [string]$GameDir = $env:PS_GAME_DIR,
     [string]$OutFile = "docs\recon\raw\m1-api-signatures.txt"
 )
 $ErrorActionPreference = "Stop"

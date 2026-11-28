@@ -460,7 +460,7 @@ mods/machine-realtime/                     ← 开发目录（放进仓库；发
 # 已 vendor 的 SDK 8.0.404（不装系统 SDK、不动全局环境）
 $env:DOTNET_CLI_TELEMETRY_OPTOUT=1
 scripts\tools\dotnet\dotnet.exe build mods\machine-realtime\MachineRealtime.csproj -c Release `
-  -p:GameDir="D:\SteamLibrary\steamapps\common\Probably Stolen"
+  -p:GameDir="<游戏目录>"
 # InstallMod 目标会自动把 DLL + manifest + Content + Localization 拷进 <游戏根>\Mods\machine_realtime\
 ```
 
@@ -624,7 +624,7 @@ scripts\tools\dotnet\dotnet.exe build mods\machine-realtime\MachineRealtime.cspr
 |---|---|
 | Mod 工程 | `mods/machine-realtime/`（manifest.xml / MachineRealtime.csproj / src/ / Content/ / Localization/ / README.md） |
 | 构建产物 | `mods/machine-realtime/bin/Release/MachineRealtime.dll` |
-| 已部署到游戏 | `D:\SteamLibrary\steamapps\common\Probably Stolen\Mods\machine_realtime\`（DLL + manifest + Content + Localization） |
+| 已部署到游戏 | `<游戏目录>\Mods\machine_realtime\`（DLL + manifest + Content + Localization） |
 | 一键构建部署 | `scripts/build_mod.ps1`（vendor SDK + 环境变量 + 编译 + Copy-Item 部署） |
 | 静态 identifier 候选 | `docs/recon/machine-identifiers.md`（19 条高置信 + 5 条歧义 + 13 条未命中；原始数据 `docs/recon/raw/machine-identifier-candidates.tsv`） |
 | API 签名快照 | `docs/recon/raw/m1-api-signatures.txt`（编译前核对用） |

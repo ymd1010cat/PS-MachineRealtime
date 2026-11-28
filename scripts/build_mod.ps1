@@ -1,7 +1,10 @@
 param(
-    [string]$GameDir = "D:\SteamLibrary\steamapps\common\Probably Stolen",
+    [string]$GameDir = $env:PS_GAME_DIR,
     [string]$Configuration = "Release"
 )
+if ([string]::IsNullOrWhiteSpace($GameDir)) {
+    throw "请用 -GameDir `"<游戏目录>`" 或环境变量 PS_GAME_DIR 指定游戏安装目录"
+}
 # Build the machine-realtime mod with the vendored .NET SDK and deploy it into
 # <GameDir>\Mods\machine_realtime using PowerShell copies (MSBuild's Copy task can
 # be blocked by the DSH sandbox for out-of-workspace targets).

@@ -1,7 +1,10 @@
 param(
-    [string]$GameDir = "D:\SteamLibrary\steamapps\common\Probably Stolen",
+    [string]$GameDir = $env:PS_GAME_DIR,
     [int]$TimeoutSeconds = 1800
 )
+if ([string]::IsNullOrWhiteSpace($GameDir)) {
+    throw "请用 -GameDir `"<游戏目录>`" 或环境变量 PS_GAME_DIR 指定游戏安装目录"
+}
 # Wait until the game process exits (so its loaded DLL handle is released), then deploy
 # the freshly built mod files. Run this while the game is still running.
 $ErrorActionPreference = "Stop"

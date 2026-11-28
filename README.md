@@ -8,6 +8,13 @@
 - 当前版本：**1.0.0**
 - 当前状态：**P0 + P1 + P2 实机验收全部通过**（过夜双产出/稳定性/存档兼容/机器功能/UI/电力语义/极端参数/卸载重装/切档），可正常游玩与发布
 
+## 下载
+
+- **Steam 创意工坊**：<https://steamcommunity.com/sharedfiles/filedetails/?id=3847366527>
+  （首次提交审核中，批准后可直接订阅，游戏自动加载）
+- **手动安装**：构建后把 `mods/machine-realtime/` 内容复制到 `<游戏目录>\Mods\machine_realtime\`；
+  正式 Release 会附带打包好的 `machine_realtime-<version>.zip`。
+
 ## AI-Assisted Development
 
 本项目由人类开发者主导，深度使用了 AI（dsh）辅助进行架构设计与代码生成。详情请参阅 [AI_USAGE.md](AI_USAGE.md)。
@@ -29,9 +36,8 @@
 ```
 mods/machine-realtime/          Mod 工程（manifest.xml / .csproj / src / Content / Localization / README）
 docs/IMPLEMENTATION_PLAN.md     实现计划与里程碑（含踩坑记录）
-docs/BUG-RISK-LIST.md           恶性 Bug 潜在风险清单（测试用）
-docs/recon/*.md                 技术调研笔记（原生 Mod API / 机器行为等）
-scripts/                        构建、部署与分析辅助脚本
+docs/BUG-RISK-LIST.md           恶性 Bug 潜在风险清单（测试用，仅内部开发参考）
+scripts/                        构建、部署与发布辅助脚本
 ```
 
 ## 构建
@@ -45,11 +51,11 @@ python scripts/tools/fetch_dotnet_sdk.py
 然后一键构建并部署到游戏 `Mods\machine_realtime\`：
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build_mod.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build_mod.ps1 -GameDir "<你的Steam库>\steamapps\common\Probably Stolen"
 ```
 
 - 构建产物：`mods/machine-realtime/bin/Release/MachineRealtime.dll`
-- 默认游戏目录：`D:\SteamLibrary\steamapps\common\Probably Stolen`，可用 `-GameDir` 覆盖
+- 游戏目录：优先用 `-GameDir` 参数；不传时读取环境变量 `PS_GAME_DIR`（都未设置会直接报错提示）
 - 游戏运行时 DLL 被占用无法覆盖：可先退出游戏，或用 `scripts/deploy_when_closed.ps1` 等进程退出后自动部署
 
 ## 安装

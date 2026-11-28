@@ -25,7 +25,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$ManagedDir = 'D:\SteamLibrary\steamapps\common\Probably Stolen\Probably Stolen_Data\Managed',
+    [string]$ManagedDir = $env:PS_MANAGED_DIR,
     [string]$OutDir = '',
     [ValidateSet('all', 'types', 'machines', 'il', 'callgraph', 'constants', 'mono', 'focus')]
     [string]$Mode = 'all'

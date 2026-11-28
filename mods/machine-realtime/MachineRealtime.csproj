@@ -9,8 +9,8 @@
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <DebugType>none</DebugType>
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
-    <!-- 鏈満娓告垙鐩綍锛涘彲鐢?-p:GameDir="..." 瑕嗙洊 -->
-    <GameDir Condition="'$(GameDir)' == ''">D:\SteamLibrary\steamapps\common\Probably Stolen</GameDir>
+    <!-- 游戏目录：优先 -p:GameDir="..."，否则读取环境变量 PS_GAME_DIR -->
+    <GameDir Condition="'$(GameDir)' == ''">$(PS_GAME_DIR)</GameDir>
     <ManagedDir>$(GameDir)\Probably Stolen_Data\Managed</ManagedDir>
     <ModInstallDir>$(GameDir)\Mods\machine_realtime</ModInstallDir>
     <!-- DSH/鍙楅檺鐜涓?MSBuild 鍙兘鏃犳硶鍐欐父鎴忕洰褰曪紱鐢?-p:SkipInstall=true 璺宠繃锛屾敼鐢?scripts/build_mod.ps1 閮ㄧ讲 -->
@@ -43,6 +43,10 @@
       <Private>false</Private>
     </Reference>
   </ItemGroup>
+
+  <Target Name="ValidateGameDir" BeforeTargets="ResolveAssemblyReferences" Condition="'$(GameDir)' == ''">
+    <Error Text="请指定游戏目录：-p:GameDir=&quot;&lt;游戏目录&gt;&quot; 或设置环境变量 PS_GAME_DIR" />
+  </Target>
 
   <ItemGroup>
     <ModFile Include="manifest.xml;Content\**;Localization\**" />

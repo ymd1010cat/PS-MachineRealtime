@@ -12,8 +12,7 @@ scripts/tools/*.zip
 .appdata-local/
 .tmp/
 
-# 游戏内部 IL 原始 dump（体积大，且属于游戏内部资料，不随仓库分发；
-# 分析结论保留在 docs/recon/*.md）
+# 游戏内部 IL 原始 dump（体积大，且属于游戏内部资料，不随仓库分发）
 docs/recon/raw/
 
 # 编辑器 / 系统杂项

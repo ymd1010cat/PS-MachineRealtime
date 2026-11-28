@@ -1,5 +1,5 @@
 param(
-    [string]$GameDir = "D:\SteamLibrary\steamapps\common\Probably Stolen",
+    [string]$GameDir = $env:PS_GAME_DIR,
     [string]$TypeName = "MachinePrinter",
     [string]$OutFile = "docs\recon\raw\il-machineprinter.txt"
 )
