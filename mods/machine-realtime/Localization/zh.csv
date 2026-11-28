@@ -1,0 +1,32 @@
+dump_on_load,载入存档后 dump 机器清单
+dump_on_load_tip,关掉可减少日志体积；仍可用调试控制台手动 dump。
+include_all_tags,dump 时包含全部标签
+include_all_tags_tip,关闭后只输出与机器/进度/电力相关的标签。
+max_tags_per_machine,每台机器最多输出标签数
+max_tags_per_machine_tip,调试用；过大可能让日志变长。
+show_tooltip,在机器 tooltip 显示实时进度条
+show_tooltip_tip,关闭后不注入任何界面文本。
+rt_progress,实时运转：{0}% · 剩余 {1}s
+rt_paused,实时运转：已暂停（{0}）
+rt_paused_store_power,店铺断电
+rt_paused_machine_off,机器已关闭
+rt_paused_battery,电池电量不足
+rt_paused_cannot_power,供电不足（电池槽）
+rt_paused_converter_off,能源转换器未开启
+rt_paused_blackout,停电事件生效中
+rt_paused_converter_service,能源转换服务未订阅（上次结算未启用）
+rt_paused_power_service,店铺没有可用电力来源
+rt_paused_no_handler,无生产回调
+rt_paused_unknown,暂停
+rt_idle,实时运转：空闲（等待原料）
+rt_opt_seconds,实时进度一圈秒数
+rt_opt_seconds_tip,进度条走完一个原版"过夜周期"需要的现实秒数。默认 60；数值越小机器越快，5~900。
+rt_opt_engine,启用实时运转
+rt_opt_engine_tip,关闭后恢复原版过夜结算（用于排查兼容问题时做 A/B 对比）。
+rt_ui_tag,[实时]
+rt_ui_running,运行中
+rt_ui_waiting,等待原料
+rt_ui_paused,已暂停
+rt_ui_unknown,未知状态
+rt_ui_detail,进度: {0}% ({1}s)
+rt_ui_detail_unknown,进度: -- (数据不可用)

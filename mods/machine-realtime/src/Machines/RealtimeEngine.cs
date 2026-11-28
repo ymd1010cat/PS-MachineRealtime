@@ -1,0 +1,396 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace MachineRealtime
+{
+    /// <summary>
+    /// 实时引擎：每帧累加时间，每 secondsPerCycle 秒重放一次原版"一夜一次"的生产回调。
+    /// 双驱动：ModHelper 协程 + Harmony postfix(EmporiumEntry.Update)，同一帧只跑一次。
+    /// 累积值在内存里按帧推进，**每 2 秒才落一次标签**（避免每帧写标签触发 UI 刷新/打断拖拽）；
+    /// 每次周期结算与暂停状态变化时立即落盘。
+    /// </summary>
+    internal sealed class RealtimeEngine
+    {
+        private readonly ModLog _log;
+        private readonly RuleSet _rules;
+        private readonly NightCycleGuard _guard;
+        private readonly List<GameItem> _machines = new List<GameItem>();
+        private readonly Dictionary<GameItem, float> _acc = new Dictionary<GameItem, float>();
+        private readonly Dictionary<GameItem, float> _lastKick = new Dictionary<GameItem, float>();
+        private float _refreshTimer;
+        private float _statusTimer;
+        private float _heartbeatTimer;
+        private float _persistTimer = 2f;
+        private int _lastFrame = -1;
+
+        public bool Enabled = true;
+        public long CyclesInvoked;
+        public long FramesTicked;
+
+        public RealtimeEngine(RuleSet rules, NightCycleGuard guard, ModLog log)
+        {
+            _rules = rules;
+            _guard = guard;
+            _log = log;
+        }
+
+        public IEnumerator Run()
+        {
+            while (true)
+            {
+                try { TickFrame(Time.deltaTime); }
+                catch (Exception e) { _log?.Warning(ModInfo.LogPrefix + "tick error: " + e.Message); }
+                yield return null;
+            }
+        }
+
+        /// <summary>每帧入口（协程与 Harmony postfix 都调用；同一帧只执行一次）。</summary>
+        public void TickFrame(float dt)
+        {
+            if (Time.frameCount == _lastFrame) return;
+            _lastFrame = Time.frameCount;
+            FramesTicked++;
+            Tick(dt);
+        }
+
+        /// <summary>读档/换局时清空内存累积（标签里的值会重新读）。</summary>
+        public void ResetCache()
+        {
+            _acc.Clear();
+            _lastKick.Clear();
+            _machines.Clear();
+            _persistTimer = 2f;
+        }
+
+        private void Tick(float dt)
+        {
+            _heartbeatTimer -= dt;
+            if (_heartbeatTimer <= 0f)
+            {
+                _heartbeatTimer = 30f;
+                LogHeartbeat();
+            }
+
+            if (!Enabled) return;
+            if (_rules == null) return;
+            if (!_rules.EnsureLoaded()) return;
+            if (!_rules.Enabled) return;
+
+            PlayerStore store;
+            try { store = PlayerStore.Instance; }
+            catch (Exception) { return; }
+            if (store == null) return;
+
+            bool night;
+            try { night = CurrentConverterHelper.isNightCycle; }
+            catch (Exception) { night = false; }
+            if (night)
+            {
+                if (_guard != null && _guard.IsMasked) _guard.RestoreAll("night-fallback");
+                return;
+            }
+
+            _refreshTimer -= dt;
+            if (_refreshTimer <= 0f)
+            {
+                _refreshTimer = 2f;
+                Refresh();
+            }
+
+            _statusTimer -= dt;
+            if (_statusTimer <= 0f)
+            {
+                _statusTimer = 30f;
+                LogStatus();
+            }
+
+            _persistTimer -= dt;
+            bool persist = _persistTimer <= 0f;
+            if (persist)
+            {
+                _persistTimer = 2f;
+            }
+
+            for (int i = 0; i < _machines.Count; i++)
+            {
+                GameItem item = _machines[i];
+                if (item == null) continue;
+                try { Step(item, dt, persist); }
+                catch (Exception e)
+                {
+                    _log?.Warning(ModInfo.LogPrefix + "step '" + SafeId(item) + "' failed: " + e.Message);
+                }
+            }
+        }
+
+        private void LogHeartbeat()
+        {
+            string store = "null";
+            try { store = PlayerStore.Instance == null ? "null" : "ok"; } catch (Exception) { store = "err"; }
+            string night = "?";
+            try { night = CurrentConverterHelper.isNightCycle ? "true" : "false"; } catch (Exception) { }
+            _log?.Log(ModInfo.LogPrefix + "heartbeat: frames=" + FramesTicked
+                      + " engine=" + Enabled
+                      + " rulesLoaded=" + (_rules != null && _rules.IsLoaded)
+                      + " store=" + store + " night=" + night
+                      + " matched=" + _machines.Count + " cycles=" + CyclesInvoked);
+        }
+
+        private void Refresh()
+        {
+            _machines.Clear();
+            List<GameItem> found = MachineFinder.FindAll(_rules, _log);
+            if (found != null && found.Count > 0) _machines.AddRange(found);
+
+            if (_acc.Count > _machines.Count + 4)
+            {
+                var alive = new HashSet<GameItem>(_machines);
+                var dead = new List<GameItem>();
+                foreach (GameItem key in _acc.Keys)
+                {
+                    if (!alive.Contains(key)) dead.Add(key);
+                }
+                for (int i = 0; i < dead.Count; i++) _acc.Remove(dead[i]);
+
+                var deadKick = new List<GameItem>();
+                foreach (GameItem key in _lastKick.Keys)
+                {
+                    if (!alive.Contains(key)) deadKick.Add(key);
+                }
+                for (int i = 0; i < deadKick.Count; i++) _lastKick.Remove(deadKick[i]);
+            }
+        }
+
+        private float GetAcc(GameItem item)
+        {
+            float value;
+            if (_acc.TryGetValue(item, out value)) return value;
+            value = MachineState.ReadAcc(item);
+            _acc[item] = value;
+            return value;
+        }
+
+        private void Step(GameItem item, float dt, bool persist)
+        {
+            MachineRule rule = _rules.Match(item.identifier);
+            if (rule == null || !rule.enabled) return;
+            if (item.onCycleEndSlotItemFunc == null) return;
+
+            PauseReason reason = PowerGate.Check(item, _rules.BatteryCheck);
+            if (reason != PauseReason.None)
+            {
+                MachineState.SetPaused(item, reason);
+                return;
+            }
+            MachineState.SetPaused(item, PauseReason.None);
+
+            // 不能因为 STATE_READY 就跳过周期调用：原版很多机器是在周期回调里才启动工序的。
+            float seconds = _rules.SecondsOf(rule);
+            if (seconds <= 0.1f) return;
+            float speed = _rules.SpeedOf(rule);
+
+            // 条件达成"即时启动"：进度型机器在 READY 且 chip/材料/CanStart 都满足时，
+            // 不等下一个周期，立刻调用一次原版回调把工序启动起来（否则最多要等满一圈才反应）。
+            // 用 10 秒冷却防止"条件看似满足但原版仍不启动"时每帧反复调用。
+            bool kickstarted = false;
+            if (item.IsTag(Tags.ProgressTypeMachine) && ProgressStartReady(item))
+            {
+                float now = Time.unscaledTime;
+                float lastKick;
+                bool allowed = !_lastKick.TryGetValue(item, out lastKick) || (now - lastKick) > 10f;
+                if (allowed && MachineProgressHelper.GetMachineState(item) != Tags.StateWorking)
+                {
+                    _lastKick[item] = now;
+                    string stateBefore = SafeProgress(item);
+                    VanillaCycle.Invoke(item, _rules.SimulateNightContext, _rules.UpdateStolenOnCycle);
+                    MachineState.BumpCycle(item);
+                    MachineState.WriteLastDay(item);
+                    CyclesInvoked++;
+                    _acc[item] = 0f;
+                    MachineState.WriteAcc(item, 0f);
+                    kickstarted = true;
+                    _log?.Log(ModInfo.LogPrefix + "kickstart: " + SafeId(item)
+                              + " (READY + conditions met)  " + stateBefore + " -> " + SafeProgress(item));
+                }
+            }
+
+            float acc = GetAcc(item) + dt * speed;
+            if (kickstarted) acc = dt * speed;
+            int guard = 0;
+            while (acc >= seconds && guard++ < 8)
+            {
+                acc -= seconds;
+                string before = SafeProgress(item);
+                VanillaCycle.Invoke(item, _rules.SimulateNightContext, _rules.UpdateStolenOnCycle);
+                MachineState.BumpCycle(item);
+                MachineState.WriteLastDay(item);
+                CyclesInvoked++;
+                string after = SafeProgress(item);
+                _log?.Log(ModInfo.LogPrefix + "cycle fired: " + SafeId(item) + " (now " + CyclesInvoked + " total)"
+                          + "  " + before + " -> " + after);
+                MachineState.WriteAcc(item, acc);   // 周期结算立即落盘
+            }
+            _acc[item] = acc;
+
+            if (persist)
+            {
+                MachineState.WriteAcc(item, acc);
+            }
+        }
+
+        public IReadOnlyList<GameItem> MatchedMachines
+        {
+            get { return _machines; }
+        }
+
+        /// <summary>每 30 秒打一次各机器的实时状态，便于实机诊断。</summary>
+        private void LogStatus()
+        {
+            if (_machines.Count == 0) return;
+            for (int i = 0; i < _machines.Count; i++)
+            {
+                GameItem item = _machines[i];
+                if (item == null) continue;
+                try
+                {
+                    string id = SafeId(item);
+                    string state = "-";
+                    string progress = "-";
+                    if (item.IsTag(Tags.ProgressTypeMachine))
+                    {
+                        try { state = MachineProgressHelper.GetMachineState(item); } catch (Exception) { }
+                        try
+                        {
+                            var p = MachineProgressHelper.GetProgress(item);
+                            progress = p.Item1 + "/" + p.Item2;
+                        }
+                        catch (Exception) { }
+                    }
+                    MachineRule rule = _rules.Match(id);
+                    string diag = item.IsTag(Tags.ProgressTypeMachine) ? ProgressDiag(item) : "";
+                    string converter = PowerGate.DescribeConverter(item);
+                    string canPower = "?";
+                    string battery = "-";
+                    try
+                    {
+                        GameSlotInventory slot = MachineHelper.GetBatterySlot(item);
+                        canPower = MachineHelper.CanPower(item, slot) ? "true" : "false";
+                        if (slot != null && slot.childItem != null) battery = slot.childItem.identifier;
+                    }
+                    catch (Exception) { }
+                    _log?.Log(ModInfo.LogPrefix + "status " + id
+                              + ": acc=" + GetAcc(item).ToString("0.0")
+                              + "/" + _rules.SecondsOf(rule).ToString("0") + "s"
+                              + " state=" + state + " progress=" + progress
+                              + " canPower=" + canPower + " battery=" + battery
+                              + (string.IsNullOrEmpty(diag) ? "" : " diag[" + diag + "]")
+                              + " " + converter
+                              + " paused=" + MachineState.IsPaused(item)
+                              + (MachineState.IsPaused(item) ? "(" + MachineState.ReadPauseReason(item) + ")" : ""));
+                }
+                catch (Exception) { }
+            }
+        }
+
+        /// <summary>
+        /// 进度型机器"为什么没启动"的诊断：chip 是否存在、附加材料是否齐、CanStart 是否通过。
+        /// 对应 MachinePrinter.&lt;Printer&gt;b__4 里 STATE_READY 分支的三个条件。
+        /// </summary>
+        private static string ProgressDiag(GameItem machine)
+        {
+            try
+            {
+                List<GameItem> children = machine.FindAllChildItems();
+                GameItem chip = null;
+                var ids = new List<string>();
+                if (children != null)
+                {
+                    foreach (GameItem c in children)
+                    {
+                        if (c == null) continue;
+                        try
+                        {
+                            if (chip == null && c.IsTag(MachineProgressHelper.PROGRESS_ITEM_TAG)) chip = c;
+                            ids.Add(c.identifier + "x" + c.unitCount);
+                        }
+                        catch (Exception) { }
+                    }
+                }
+                if (chip == null)
+                {
+                    return "chip=NONE items=" + string.Join(",", ids.ToArray());
+                }
+                bool hasAdd = false, canStart = false;
+                try { hasAdd = MachineProgressHelper.HasRequiredAdditionalItems(chip, children); } catch (Exception) { }
+                try { canStart = MachineProgressHelper.CanStart(chip, machine); } catch (Exception) { }
+                string reqTags = "";
+                try
+                {
+                    var tags = MachineProgressHelper.GetRequiredMachineTags(chip);
+                    if (tags != null) reqTags = string.Join(",", tags.ToArray());
+                }
+                catch (Exception) { }
+                return "chip=" + chip.identifier + " hasAdd=" + hasAdd + " canStart=" + canStart
+                       + " reqTags=[" + reqTags + "] items=" + string.Join(",", ids.ToArray());
+            }
+            catch (Exception e)
+            {
+                return "diagError:" + e.Message;
+            }
+        }
+
+        /// <summary>
+        /// 进度型机器是否"已满足原版启动条件"（对应 MachinePrinter.&lt;Printer&gt;b__4 的 READY 分支）：
+        /// chip 存在 + 附加材料齐 + CanStart。用于条件达成时立即启动，而不是干等一个周期。
+        /// </summary>
+        private static bool ProgressStartReady(GameItem machine)
+        {
+            try
+            {
+                List<GameItem> children = machine.FindAllChildItems();
+                if (children == null) return false;
+                GameItem chip = null;
+                foreach (GameItem c in children)
+                {
+                    if (c == null) continue;
+                    if (c.IsTag(MachineProgressHelper.PROGRESS_ITEM_TAG)) { chip = c; break; }
+                }
+                if (chip == null) return false;
+                if (!MachineProgressHelper.HasRequiredAdditionalItems(chip, children)) return false;
+                if (!MachineProgressHelper.CanStart(chip, machine)) return false;
+                return true;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
+        private static string SafeId(GameItem item)
+        {
+            try { return item.identifier ?? "?"; } catch (Exception) { return "?"; }
+        }
+
+        /// <summary>进度型机器的 "state current/target" 摘要，用于日志对比周期调用前后的变化。</summary>
+        private static string SafeProgress(GameItem item)
+        {
+            try
+            {
+                if (!item.IsTag(Tags.ProgressTypeMachine)) return "n/a";
+                string state = "?";
+                try { state = MachineProgressHelper.GetMachineState(item); } catch (Exception) { }
+                int cur = 0, tgt = 0;
+                try
+                {
+                    var p = MachineProgressHelper.GetProgress(item);
+                    cur = p.Item1; tgt = p.Item2;
+                }
+                catch (Exception) { }
+                return state + " " + cur + "/" + tgt;
+            }
+            catch (Exception) { return "?"; }
+        }
+    }
+}

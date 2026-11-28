@@ -1,0 +1,102 @@
+# 机器实时运转 / Realtime Machines
+
+《深空当铺：可能是偷的》(Probably Stolen) **0.46D / Mono / 原生 ModLoader** Mod。
+
+把原本"只在过夜结算时工作"的机器改成 **Minecraft 熔炉式持续实时推进**，并在 tooltip 显示实时进度条。
+
+> 当前版本：**0.2.0-m2**
+> M1：加载 + 机器清单 dump。M2：实时推进 + 过夜屏蔽 + 电力门控 + tooltip 进度条。
+
+## M2 做了什么
+
+1. **实时推进**：每帧累加 `Time.deltaTime`，每 `secondsPerCycle`（默认 **60 秒**）执行一次该机器原版的
+   `onCycleEndSlotItemFunc` —— 也就是把"过一夜做一次"改成"每 60 秒做一次"，产出/耗料/配方全部走原版代码。
+2. **过夜不双产出**：`ModHook.OnGoingSleepEarly` 时把已接管机器的三段 `onCycleEnd*` 临时摘掉，
+   `OnGoingSleepLate` 再还原 → 过夜那次原版派发被跳过。
+3. **电力门控（只判断、不扣电）**：店铺总电 `isPowerOn` → 机器 `is_machinery_powered` → 电池槽电量
+   （`PowerHelper.CanDrawPowerSource`，与冰箱每秒判定同源）。没电 = 暂停，进度保留，来电继续。
+4. **tooltip 进度条**：`ModHook.OnCreateTooltipLate` + 原版 `RichTextBuilder.AddProgressBar`，
+   显示 `实时运转：58% · 剩余 25s` / `已暂停（电池电量不足）`。
+5. **状态持久化**：全部写在机器自己的 `TagSystem` 新标签里（`MR_ACC` / `MR_CYCLE` / `MR_PAUSED` /
+   `MR_LAST_DAY`），随存档自动保存，不改原版字段、原版读不到也不影响。
+
+## 配置
+
+### 玩家设置（Mods 面板 → 本 mod → 齿轮）
+
+| 设置项 | 默认 | 说明 |
+|---|---|---|
+| **实时进度一圈秒数**（`seconds_per_cycle`） | **60** | 进度条走完一个原版"过夜周期"所需的现实秒数，范围 5~900。**改动立即生效，无需重启**；想加速就调小（如 10）。 |
+| 在机器 tooltip 显示实时进度条 | 开 | 关闭后不注入任何 UI 文本 |
+| 载入存档后 dump 机器清单 | 开 | 调试用 |
+| dump 时包含全部标签 / 每台最多标签数 | 开 / 120 | 调试用 |
+
+优先级：`Content/machines.json` 里**单机** `secondsPerCycle`（>0）> ModConfig 的全局设置 > 内置默认 60。
+
+### `Content/machines.json`
+
+```jsonc
+{
+  "enabled": true,
+  "secondsPerCycle": 60,        // JSON 全局值；会被 ModConfig 的"一圈秒数"覆盖
+  "globalSpeed": 1.0,           // 全局倍率（调试用）
+  "simulateNightContext": true, // 调原版回调时把 isNightCycle 置 true（模拟结算上下文）
+  "updateStolenOnCycle": true,  // 与原版 EndNight 对齐：先 StolenHelper.UpdateStolenItem
+  "catchUpOnNight": false,      // 过夜是否补一个周期（默认不补，夜里就是暂停）
+  "batteryCheck": "auto",       // auto | always | never（电池槽检查策略）
+  "machines": [
+    { "id": "printer", "enabled": true },   // 支持结尾 * 通配
+    { "id": "furnace",  "enabled": true },
+    { "id": "evaporator", "enabled": false }
+  ]
+}
+```
+
+- 改 JSON 需要**重启游戏**；想临时调速度用 ModConfig 的"一圈秒数"即可（立即生效）。
+- 只想测试、不想等？用调试命令 `machine-realtime: force one cycle`（立即推进一次）。
+
+## 调试控制台命令（Mods 面板 → 该 mod → Debug，或游戏内 Quantum Console）
+
+| 命令 | 作用 |
+|---|---|
+| `machine-realtime: dump machines` | 重新生成 `machine-dump.txt`（机器清单，§A identifier / §B 候选 / §C 标签） |
+| `machine-realtime: status` | 日志输出：规则、命中机器、累积进度、暂停原因、**未匹配的机器 id** |
+| `machine-realtime: force one cycle` | 立即对全部命中机器执行一次原版周期（验收产出用） |
+| `machine-realtime: toggle engine` | 开/关实时引擎（对比原版行为用） |
+| `machine-realtime: restore night delegates` | 万一过夜异常，手动还原被摘掉的回调 |
+
+## 安装 / 更新
+
+1. 关闭游戏（DLL 被游戏占用时无法覆盖）。
+2. 构建部署：`powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build_mod.ps1`（会自动拷进 `Mods\machine_realtime\`）。
+3. 启动游戏 → Mods 面板 → 该 mod 会因指纹变化显示需重新批准 → Review/Approve/Enable → **重启游戏**。
+4. 载入存档。日志应出现：
+   ```
+   [ModLoader] Initialized: 机器实时运转 | Realtime Machines v0.2.0-m2
+   [MachineRealtime] rules loaded: N entr(ies), default 60s/cycle
+   [MachineRealtime] realtime engine started
+   [MachineRealtime] night guard: masked ...
+   ```
+
+## 兼容性与安全
+
+- 不打包 `0Harmony` / `UnityEngine*` / `Assembly-CSharp`；`<Capabilities />` 为空。
+- M2 只接管"配置里列出的机器"的**生产回调触发时机**，不修改任何原版方法（无 Harmony patch）。
+- 电费仍是原版"过夜一次性结算"，M2 白天只做门控（这是已确认的 MVP 取舍）。
+- 卸载/停用后存档仍可正常读取（只是多了几个原版不认识的标签）。
+
+## M1 机器清单 dump（保留）
+
+载入存档后仍会写：
+`%LocalLow%\Questing Goose Studio\Probably Stolen\ModData\machine_realtime\machine-dump.txt`
+
+- §A unique machine identifiers（真实 identifier）
+- §B night-cycle machines with no realtime tick（可改造候选）
+- §C per-machine detail（标签、电力、电池）
+
+## 路线
+
+- ✅ M1：骨架 + dump
+- ✅ M2：打印机/熔炉实时化 + 过夜屏蔽 + 门控 + tooltip 进度条
+- M3：更多机器（蒸发器/净水器/水分收集器/自动售货机）；进度的"丝滑"插值
+- M4：机器窗口内进度条 / 独立面板；电力细账（按进度扣电 + 中和夜扣）；飞船机器

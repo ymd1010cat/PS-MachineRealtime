@@ -1,0 +1,19 @@
+{
+  "_comment": "M3: 打印机 + 蒸发器 + 水分收集器 + 净水器 + 解序器 + 熔炉 默认开启；自动售货机默认关闭（它结算的是销售，不是生产，需要时手动开）。改 JSON 需重启。",
+  "enabled": true,
+  "secondsPerCycle": 60,
+  "globalSpeed": 1.0,
+  "simulateNightContext": true,
+  "updateStolenOnCycle": true,
+  "catchUpOnNight": false,
+  "batteryCheck": "auto",
+  "machines": [
+    { "id": "printer", "enabled": true, "secondsPerCycle": 0, "speed": 0 },
+    { "id": "desequencer", "enabled": true, "secondsPerCycle": 0, "speed": 0 },
+    { "id": "evaporator", "enabled": true, "secondsPerCycle": 0, "speed": 0 },
+    { "id": "moisture_farm", "enabled": true, "secondsPerCycle": 0, "speed": 0 },
+    { "id": "water_purifier", "enabled": true, "secondsPerCycle": 0, "speed": 0 },
+    { "id": "furnace", "enabled": true, "secondsPerCycle": 0, "speed": 0 },
+    { "id": "vending_machine", "enabled": false, "secondsPerCycle": 0, "speed": 0 }
+  ]
+}

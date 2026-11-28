@@ -1,0 +1,32 @@
+dump_on_load,Dump machine list after a save is loaded
+dump_on_load_tip,Turn off to keep the log small; you can still dump from the debug console.
+include_all_tags,Include every tag in the dump
+include_all_tags_tip,When off, only machine/progress/power related tags are printed.
+max_tags_per_machine,Max tags printed per machine
+max_tags_per_machine_tip,Debug aid; large values make the dump long.
+show_tooltip,Show a realtime progress bar in machine tooltips
+show_tooltip_tip,When off no UI text is injected.
+rt_progress,Realtime: {0}% - {1}s left
+rt_paused,Realtime: paused ({0})
+rt_paused_store_power,store power off
+rt_paused_machine_off,machine switched off
+rt_paused_battery,battery empty
+rt_paused_cannot_power,insufficient power (battery slot)
+rt_paused_converter_off,current converter is off
+rt_paused_blackout,blackout event active
+rt_paused_converter_service,converter service not subscribed (inactive since last settlement)
+rt_paused_power_service,no available store power source
+rt_paused_no_handler,no production handler
+rt_paused_unknown,paused
+rt_idle,Realtime: idle (waiting for input)
+rt_opt_seconds,Seconds per realtime cycle
+rt_opt_seconds_tip,Real seconds for one vanilla "overnight" cycle. Default 60; lower is faster (5-900).
+rt_opt_engine,Enable realtime machines
+rt_opt_engine_tip,Turn off to fall back to vanilla overnight settlement (useful for A/B compatibility tests).
+rt_ui_tag,[RT]
+rt_ui_running,running
+rt_ui_waiting,waiting for input
+rt_ui_paused,paused
+rt_ui_unknown,unknown state
+rt_ui_detail,Progress: {0}% ({1}s)
+rt_ui_detail_unknown,Progress: -- (data unavailable)

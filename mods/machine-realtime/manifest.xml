@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Manifest>
+  <ID>machine_realtime</ID>
+  <Name>机器实时运转 | Realtime Machines</Name>
+  <Author>dsh</Author>
+  <ModVersion>0.2.0-m2</ModVersion>
+  <Description>把夜间结算的机器改为白天持续实时推进：按时重放原版生产回调、过夜自动屏蔽避免双产出、没电暂停、tooltip 实时进度条。M2 默认启用打印机与熔炉。</Description>
+  <GameVersions>
+    <Version>0.46D</Version>
+  </GameVersions>
+  <Prerequisites />
+  <Assemblies>
+    <Assembly>MachineRealtime.dll</Assembly>
+  </Assemblies>
+  <Capabilities />
+</Manifest>
