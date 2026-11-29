@@ -44,6 +44,7 @@ namespace MachineRealtime
         Blackout = 8,      // 停电事件生效中
         ConverterServiceInactive = 9, // 能源转换服务未订阅/未生效（昨晚结算结果）
         PowerServiceInactive = 10,    // 店铺电力服务未订阅（POWER_SERVICE.isUsing=false）
+        Manual = 11,                  // 玩家用快捷键手动暂停（空格）
     }
 
     internal static class PauseReasonText
@@ -61,6 +62,7 @@ namespace MachineRealtime
                 case PauseReason.Blackout: return "rt_paused_blackout";
                 case PauseReason.ConverterServiceInactive: return "rt_paused_converter_service";
                 case PauseReason.PowerServiceInactive: return "rt_paused_power_service";
+                case PauseReason.Manual: return "rt_paused_manual";
                 default: return "rt_paused_unknown";
             }
         }

@@ -15,7 +15,7 @@ namespace MachineRealtime
     internal sealed class RuleFile
     {
         public bool enabled = true;
-        public float secondsPerCycle = 60f;
+        public float secondsPerCycle = 300f;
         public float globalSpeed = 1f;
         public bool simulateNightContext = true;   // 调用原版周期回调时把 isNightCycle 置 true（模拟结算上下文）
         public bool updateStolenOnCycle = true;    // 与原版 EndNight 对齐：先 StolenHelper.UpdateStolenItem
@@ -64,7 +64,7 @@ namespace MachineRealtime
     internal sealed class RuleSet
     {
         public bool Enabled = true;
-        public float DefaultSeconds = 60f;
+        public float DefaultSeconds = 300f;
         public float GlobalSpeed = 1f;
         public bool SimulateNightContext = true;
         public bool UpdateStolenOnCycle = true;
@@ -162,7 +162,7 @@ namespace MachineRealtime
         private void Apply(RuleFile file)
         {
             Enabled = file.enabled;
-            DefaultSeconds = file.secondsPerCycle > 0.1f ? file.secondsPerCycle : 60f;
+            DefaultSeconds = file.secondsPerCycle > 0.1f ? file.secondsPerCycle : 300f;
             GlobalSpeed = file.globalSpeed > 0.01f ? file.globalSpeed : 1f;
             SimulateNightContext = file.simulateNightContext;
             UpdateStolenOnCycle = file.updateStolenOnCycle;
@@ -210,7 +210,7 @@ namespace MachineRealtime
             Rules.Add(new MachineRule { id = "printer*", enabled = true, secondsPerCycle = 0f });
             Rules.Add(new MachineRule { id = "furnace", enabled = true, secondsPerCycle = 0f });
             Enabled = true;
-            DefaultSeconds = 60f;
+            DefaultSeconds = 300f;
             GlobalSpeed = 1f;
             SimulateNightContext = true;
             UpdateStolenOnCycle = true;

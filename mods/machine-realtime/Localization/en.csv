@@ -34,3 +34,6 @@ rt_ui_detail,Progress: {0}% ({1}s)
 rt_ui_detail_unknown,Progress: -- (data unavailable)
 rt_ui_output_blocked,Output slot is full - collect the product
 rt_ui_output_blocked_detail,Completion blocked: empty the output slot first
+rt_paused_manual,Manually paused (press Space to resume)
+rt_opt_hotkeys,Enable hotkeys (Space pause / - = speed)
+rt_opt_hotkeys_tip,Space pauses/resumes real-time processing; -/= adjusts seconds per cycle. Ignored while typing or dragging items.

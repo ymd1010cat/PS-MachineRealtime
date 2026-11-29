@@ -38,6 +38,12 @@ namespace MachineRealtime
         public long CyclesInvoked;
         public long FramesTicked;
 
+        /// <summary>玩家用快捷键（空格）手动暂停实时推进；全局生效，不写入存档。</summary>
+        public static bool ManualPause;
+
+        /// <summary>玩家设置引用（热键调速用）。</summary>
+        public ModSettings Settings;
+
         public RealtimeEngine(RuleSet rules, NightCycleGuard guard, ModLog log)
         {
             _rules = rules;
@@ -61,7 +67,48 @@ namespace MachineRealtime
             if (Time.frameCount == _lastFrame) return;
             _lastFrame = Time.frameCount;
             FramesTicked++;
+            try { HandleHotkeys(); } catch (Exception) { }
             Tick(dt);
+        }
+
+        /// <summary>快捷键：空格 = 暂停/恢复实时推进；- / = 调整一圈秒数（±30s）。打字或拖动物品时忽略。</summary>
+        private void HandleHotkeys()
+        {
+            if (Settings == null || !Enabled) return;
+            if (!Settings.GetHotkeysEnabled()) return;
+
+            if (StoreUIManager.Instance != null && StoreUIManager.Instance.IsTyping()) return;
+            if (UIDragHandler.isDraggingAnyUI) return;
+            if (ItemMouseDragHandler.current != null && ItemMouseDragHandler.current.IsDraggingItem) return;
+
+            if (Input.GetKeyDown(KeyCode.Space))
+            {
+                ManualPause = !ManualPause;
+                _log?.Log(ModInfo.LogPrefix + "manual pause = " + ManualPause
+                          + (ManualPause ? " (realtime processing paused)" : " (realtime processing resumed)"));
+            }
+
+            if (Input.GetKeyDown(KeyCode.Minus) || Input.GetKeyDown(KeyCode.KeypadMinus))
+            {
+                AdjustSeconds(-30);
+            }
+            else if (Input.GetKeyDown(KeyCode.Equals) || Input.GetKeyDown(KeyCode.KeypadPlus))
+            {
+                AdjustSeconds(+30);
+            }
+        }
+
+        private void AdjustSeconds(int delta)
+        {
+            int current = Settings.GetSecondsPerCycle();
+            int next = current + delta;
+            if (next < 5) next = 5;
+            if (next > 900) next = 900;
+            if (next == current) return;
+            Settings.SetSecondsPerCycle(next);
+            _rules.SecondsOverride = next;
+            _rules.DefaultSeconds = next;
+            _log?.Log(ModInfo.LogPrefix + "seconds per cycle -> " + next + "s (hotkey)");
         }
 
         /// <summary>读档/换局时清空内存累积（标签里的值会重新读）。</summary>
@@ -195,6 +242,12 @@ namespace MachineRealtime
             MachineRule rule = _rules.ResolveFor(item);
             if (rule == null || !rule.enabled) return;
             if (!RuleSet.HasCycleHandler(item)) return;
+
+            if (ManualPause)
+            {
+                MachineState.SetPaused(item, PauseReason.Manual);
+                return;
+            }
 
             PauseReason reason = PowerGate.Check(item, _rules.BatteryCheck, rule.auto && _rules.AutoBatteryCheck);
             if (reason != PauseReason.None)

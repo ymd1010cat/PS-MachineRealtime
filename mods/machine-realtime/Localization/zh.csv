@@ -34,3 +34,6 @@ rt_ui_detail,进度: {0}% ({1}s)
 rt_ui_detail_unknown,进度: -- (数据不可用)
 rt_ui_output_blocked,输出槽已满：请取走产物
 rt_ui_output_blocked_detail,完成被阻塞：清空输出槽后才会完成
+rt_paused_manual,手动暂停（空格恢复）
+rt_opt_hotkeys,启用快捷键（空格暂停 / - = 调速）
+rt_opt_hotkeys_tip,空格暂停/恢复实时推进；减号/等号调整一圈秒数。打字或拖动物品时自动忽略。

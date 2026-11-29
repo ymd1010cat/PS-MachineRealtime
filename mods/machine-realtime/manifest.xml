@@ -3,8 +3,8 @@
   <ID>machine_realtime</ID>
   <Name>机器实时运转 | Realtime Machines</Name>
   <Author>ymd1010cat</Author>
-  <ModVersion>1.1.0</ModVersion>
-  <Description>把夜间结算的机器改为白天持续实时推进：按时重放原版生产回调、过夜自动屏蔽避免双产出、电力门控（电池/能源转换器/店铺电网）、没电暂停、tooltip 实时进度条与状态提示。1.1.0 起自动接管其它 Mod 添加的机器（带 machinery 标签且有周期回调），并支持配置文件排除/关闭。</Description>
+  <ModVersion>1.2.0</ModVersion>
+  <Description>把夜间结算的机器改为白天持续实时推进：按时重放原版生产回调、过夜自动屏蔽避免双产出、电力门控（电池/能源转换器/店铺电网）、没电暂停、tooltip 实时进度条与状态提示。1.1.0 起自动接管其它 Mod 添加的机器；1.2.0 默认周期改为 300 秒（更接近原版节奏），新增空格暂停与 -/= 调速快捷键。</Description>
   <GameVersions>
     <Version>0.46D</Version>
   </GameVersions>

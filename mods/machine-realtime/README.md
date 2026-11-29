@@ -9,8 +9,8 @@
 
 ## 实时化做了什么（1.1.0）
 
-1. **实时推进**：每帧累加 `Time.deltaTime`，每 `secondsPerCycle`（默认 **60 秒**，ModConfig 可调 5~900）执行一次该机器原版的
-   `onCycleEnd{Early,Normal,Late}SlotItemFunc`（按原版 EndNight 顺序重放）—— 也就是把"过一夜做一次"改成"每 60 秒做一次"，
+1. **实时推进**：每帧累加 `Time.deltaTime`，每 `secondsPerCycle`（默认 **300 秒**，ModConfig 可调 5~900）执行一次该机器原版的
+   `onCycleEnd{Early,Normal,Late}SlotItemFunc`（按原版 EndNight 顺序重放）—— 也就是把"过一夜做一次"改成"每 300 秒做一次"（可调），
    产出/耗料/配方全部走原版代码。
 2. **批量兼容（1.1.0 新增）**：`autoCompatibility` 默认开启——自动扫描所有带 `machinery` 标签、且挂有夜间周期回调的机器
    （包括其它 Mod 添加的机器），自动纳管并实时推进；`autoExclude` 可排除（默认排除 `vending_machine`）。
@@ -36,7 +36,7 @@
 | 载入存档后 dump 机器清单 | 开 | 调试用 |
 | dump 时包含全部标签 / 每台最多标签数 | 开 / 120 | 调试用 |
 
-优先级：`Content/machines.json` 里**单机** `secondsPerCycle`（>0）> ModConfig 的全局设置 > 内置默认 60。
+优先级：`Content/machines.json` 里**单机** `secondsPerCycle`（>0）> ModConfig 的全局设置 > 内置默认 300。
 
 ### `Content/machines.json`
 
@@ -83,7 +83,7 @@
 4. 载入存档。日志应出现：
    ```
    [ModLoader] Initialized: 机器实时运转 | Realtime Machines v0.2.0-m2
-   [MachineRealtime] rules loaded: N entr(ies), default 60s/cycle
+   [MachineRealtime] rules loaded: N entr(ies), default 300s/cycle
    [MachineRealtime] realtime engine started
    [MachineRealtime] night guard: masked ...
    ```
@@ -131,3 +131,14 @@
 - 如需新增语言：在 `Localization/` 放与游戏 locale code 同名的 CSV（如 `fr.csv`）即可，无需改代码。
   当前决定中英够用，暂不扩语言。
 - 本项目以 **MIT** 开源：需要其它语言、或想改行为的，欢迎直接 fork 修改或提 PR，无需征求同意。
+
+## 快捷键
+
+| 按键 | 作用 |
+|---|---|
+| **空格** | 暂停 / 恢复实时推进（tooltip 显示"已暂停：手动暂停"） |
+| **-** / **=** | 一圈秒数 -30s / +30s（5~900 范围内，日志会打印新值） |
+
+- 打字（搜索框等）或拖动物品时快捷键自动忽略，避免打断操作；
+- 可在 Mods 面板关闭「启用快捷键」；
+- 暂停只影响实时推进，不影响原版过夜结算；暂停状态不写入存档。

@@ -13,6 +13,7 @@ namespace MachineRealtime
         public ConfigEntry<int> SecondsPerCycle;
         public ConfigEntry<bool> EngineEnabled;
         public ConfigEntry<bool> TestModeDisableCustomers;
+        public ConfigEntry<bool> HotkeysEnabled;
 
         private bool _applied;
         private bool _engineApplied;
@@ -31,7 +32,7 @@ namespace MachineRealtime
                     () => "每台机器最多输出标签数", (int?)8, (int?)512, () => "调试用；过大可能让日志变长。", false);
                 s.ShowTooltip = cfg.Define("show_tooltip", true, ModInfo.DisplayName,
                     () => "在机器 tooltip 显示实时进度条", () => "关闭后不注入任何 UI 文本。", true);
-                s.SecondsPerCycle = cfg.Define("seconds_per_cycle", 60, ModInfo.DisplayName,
+                s.SecondsPerCycle = cfg.Define("seconds_per_cycle", 300, ModInfo.DisplayName,
                     () => ModHelper.GetLocalized(ModInfo.Id, "rt_opt_seconds", new object[0]),
                     (int?)5, (int?)900,
                     () => ModHelper.GetLocalized(ModInfo.Id, "rt_opt_seconds_tip", new object[0]), false);
@@ -42,6 +43,9 @@ namespace MachineRealtime
                 s.TestModeDisableCustomers = cfg.Define("test_disable_customers", false, ModInfo.DisplayName,
                     () => ModHelper.GetLocalized(ModInfo.Id, "rt_opt_test_customers", new object[0]),
                     () => ModHelper.GetLocalized(ModInfo.Id, "rt_opt_test_customers_tip", new object[0]), false);
+                s.HotkeysEnabled = cfg.Define("hotkeys_enabled", true, ModInfo.DisplayName,
+                    () => ModHelper.GetLocalized(ModInfo.Id, "rt_opt_hotkeys", new object[0]),
+                    () => ModHelper.GetLocalized(ModInfo.Id, "rt_opt_hotkeys_tip", new object[0]), false);
             }
             catch (Exception e)
             {
@@ -74,6 +78,26 @@ namespace MachineRealtime
         public bool GetTestDisableCustomers()
         {
             try { return TestModeDisableCustomers != null && TestModeDisableCustomers.Value; } catch { return false; }
+        }
+
+        public bool GetHotkeysEnabled()
+        {
+            try { return HotkeysEnabled == null || HotkeysEnabled.Value; } catch { return true; }
+        }
+
+        public int GetSecondsPerCycle()
+        {
+            try { return SecondsPerCycle == null ? 300 : SecondsPerCycle.Value; } catch { return 300; }
+        }
+
+        public void SetSecondsPerCycle(int seconds)
+        {
+            try
+            {
+                if (SecondsPerCycle == null) return;
+                SecondsPerCycle.Set(seconds);
+            }
+            catch (Exception) { }
         }
 
         /// <summary>
