@@ -266,7 +266,7 @@ namespace MachineRealtime
         /// <summary>周期回调执行后调用：对比完整签名判断这次是否真的干活。同步更新快速签名，避免
         /// "自己的产出改变了子物品列表 → 下一帧又被当成玩家放料" 的连锁误判。
         /// beforeSignature 由调用方在 invoke 之前取（避免把我们自己的 MR_* 标签写入算作"有变化"）。</summary>
-        public static void OnCycle(GameItem item, string beforeSignature, bool autoMode = false)
+        public static bool OnCycle(GameItem item, string beforeSignature, bool autoMode = false)
         {
             try
             {
@@ -282,15 +282,17 @@ namespace MachineRealtime
                     {
                         s.Idle = true;
                     }
+                    return false;
                 }
                 else
                 {
                     s.Misses = 0;
                     s.Idle = false;
                     LogSignatureDiff(item, before, after);
+                    return true;
                 }
             }
-            catch (Exception) { }
+            catch (Exception) { return false; }
         }
 
         /// <summary>诊断：签名"有变化"时打印差异片段，便于定位是哪个标签在制造假变化。</summary>

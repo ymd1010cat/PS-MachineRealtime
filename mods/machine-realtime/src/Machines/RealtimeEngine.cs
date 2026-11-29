@@ -26,6 +26,8 @@ namespace MachineRealtime
         private readonly Dictionary<GameItem, float> _autoProbeTime = new Dictionary<GameItem, float>();
         private readonly Dictionary<GameItem, string> _autoProbeSig = new Dictionary<GameItem, string>();
         private readonly HashSet<GameItem> _autoProbed = new HashSet<GameItem>();
+        // 自动机器的"等待原料"显示状态（由探针/周期结果决定；与 WorkDetector 内部状态解耦，避免读档重置丢失）
+        private readonly Dictionary<GameItem, bool> _autoIdle = new Dictionary<GameItem, bool>();
         private float _refreshTimer;
         private float _statusTimer;
         private float _heartbeatTimer;
@@ -73,6 +75,7 @@ namespace MachineRealtime
             _autoProbeTime.Clear();
             _autoProbeSig.Clear();
             _autoProbed.Clear();
+            _autoIdle.Clear();
             _persistTimer = 2f;
             try { WorkDetector.ResetAll(); } catch (Exception) { }
         }
@@ -232,6 +235,7 @@ namespace MachineRealtime
                     {
                         WorkDetector.SetIdle(item, true);
                         MachineState.SetIdle(item, true);
+                        _autoIdle[item] = true;
                         _acc[item] = 0f;
                         MachineState.WriteAcc(item, 0f);
                         _log?.Log(ModInfo.LogPrefix + "auto probe idle: " + SafeId(item)
@@ -267,7 +271,10 @@ namespace MachineRealtime
             {
                 // 自动接管的机器：空闲时**不 return**——仍按周期调用回调，
                 // 这样放料后下一个周期能检测到状态变化并自动恢复；UI 用 MR_IDLE 显示"等待原料"。
-                MachineState.SetIdle(item, WorkDetector.IsIdle(item));
+                bool idle;
+                if (!_autoIdle.TryGetValue(item, out idle)) idle = WorkDetector.IsIdle(item);
+                if (WorkDetector.IsIdle(item)) idle = true;
+                MachineState.SetIdle(item, idle);
             }
 
             // 自动接管的进度型机器：跟踪原版进度值变化；连续 2 个周期进度不变 → 视为等待原料。
@@ -356,6 +363,7 @@ namespace MachineRealtime
                     {
                         WorkDetector.SetIdle(item, true);
                         MachineState.SetIdle(item, true);
+                        _autoIdle[item] = true;
                         _acc[item] = 0f;
                         MachineState.WriteAcc(item, 0f);
                         _log?.Log(ModInfo.LogPrefix + "auto idle: " + SafeId(item)
@@ -365,8 +373,19 @@ namespace MachineRealtime
 
                 if (useWorkDetector)
                 {
-                    WorkDetector.OnCycle(item, sigBefore, rule.auto);
-                    if (WorkDetector.IsIdle(item))
+                    bool changed = WorkDetector.OnCycle(item, sigBefore, rule.auto);
+                    if (rule.auto)
+                    {
+                        // 自动机器：用引擎侧状态记录显示（不回 return，保证放料后下个周期能恢复）
+                        _autoIdle[item] = WorkDetector.IsIdle(item);
+                        MachineState.SetIdle(item, _autoIdle[item]);
+                        if (changed)
+                        {
+                            _acc[item] = 0f;
+                            MachineState.WriteAcc(item, 0f);
+                        }
+                    }
+                    else if (WorkDetector.IsIdle(item))
                     {
                         _acc[item] = 0f;
                         MachineState.WriteAcc(item, 0f);
