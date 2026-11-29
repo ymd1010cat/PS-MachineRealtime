@@ -22,6 +22,10 @@ namespace MachineRealtime
         // 自动接管的"进度型"第三方机器：用原版进度值判断有没有真的在推进（避免其标签噪声导致误判）
         private readonly Dictionary<GameItem, long> _autoProgSig = new Dictionary<GameItem, long>();
         private readonly Dictionary<GameItem, int> _autoProgMiss = new Dictionary<GameItem, int>();
+        // 读档/新机器首次出现时的"快速空闲探针"：2 秒内签名不变就立刻显示等待原料，不用等满一个周期
+        private readonly Dictionary<GameItem, float> _autoProbeTime = new Dictionary<GameItem, float>();
+        private readonly Dictionary<GameItem, string> _autoProbeSig = new Dictionary<GameItem, string>();
+        private readonly HashSet<GameItem> _autoProbed = new HashSet<GameItem>();
         private float _refreshTimer;
         private float _statusTimer;
         private float _heartbeatTimer;
@@ -66,6 +70,9 @@ namespace MachineRealtime
             _machines.Clear();
             _autoProgSig.Clear();
             _autoProgMiss.Clear();
+            _autoProbeTime.Clear();
+            _autoProbeSig.Clear();
+            _autoProbed.Clear();
             _persistTimer = 2f;
             try { WorkDetector.ResetAll(); } catch (Exception) { }
         }
@@ -203,6 +210,35 @@ namespace MachineRealtime
             // 用签名会把噪声当成"在干活"，导致无料时一直显示运行中）。
             bool autoProgress = rule.auto && progressType;
             bool useWorkDetector = !progressType;
+
+            // 读档/机器新出现：做一次 2 秒"快速空闲探针"，只影响显示（不调用原版回调）。
+            // 解决"读档后机器默认 WORKING、进度 0%，要等满一个周期才更新 UI"的体感问题。
+            if (rule.auto && !_autoProbed.Contains(item))
+            {
+                float started;
+                if (!_autoProbeTime.TryGetValue(item, out started))
+                {
+                    _autoProbeTime[item] = Time.unscaledTime;
+                    _autoProbeSig[item] = WorkDetector.AutoSignature(item);
+                }
+                else if (Time.unscaledTime - started >= 2f)
+                {
+                    string nowSig = WorkDetector.AutoSignature(item);
+                    string beforeSig;
+                    _autoProbeSig.TryGetValue(item, out beforeSig);
+                    _autoProbed.Add(item);
+                    _autoProbeTime.Remove(item);
+                    if (beforeSig != null && beforeSig == nowSig && !WorkDetector.IsIdle(item))
+                    {
+                        WorkDetector.SetIdle(item, true);
+                        MachineState.SetIdle(item, true);
+                        _acc[item] = 0f;
+                        MachineState.WriteAcc(item, 0f);
+                        _log?.Log(ModInfo.LogPrefix + "auto probe idle: " + SafeId(item)
+                                  + " (no state change 2s after load; UI shows waiting)");
+                    }
+                }
+            }
 
             // 非进度型机器（熔炉等）：用"库存签名"判断有没有料在干活。
             //  - 玩家放料/取料（快速签名变化）→ 从 0 开始计时，等满一个周期才产出（不做即时结算，
