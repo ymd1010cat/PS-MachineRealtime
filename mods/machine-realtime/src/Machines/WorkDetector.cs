@@ -180,6 +180,16 @@ namespace MachineRealtime
             if (k.Contains("SIPHON")) return true;
             if (k.Contains("PROXY")) return true;
             if (k.Contains("CONVERTER")) return true;
+            // 第三方/增强 Mod 会持续刷新的属性类标签（速度加成、性能/质量百分比、性价比等）。
+            // 这些不是"机器在干活"的信号，混进签名会导致空闲检测永远不触发。
+            if (k.Contains("SPEED")) return true;
+            if (k.Contains("PERCENT")) return true;
+            if (k.Contains("BONUS")) return true;
+            if (k.Contains("PERFORMANCE")) return true;
+            if (k.Contains("QUALITY")) return true;
+            if (k.Contains("RATIO")) return true;
+            if (k.Contains("ATTRACTIVENESS")) return true;
+            if (k.Contains("DRAWN")) return true;
             return false;
         }
 
