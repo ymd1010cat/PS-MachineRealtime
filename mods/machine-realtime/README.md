@@ -50,6 +50,7 @@
   "catchUpOnNight": false,      // 过夜是否补一个周期（默认不补，夜里就是暂停）
   "batteryCheck": "auto",       // auto | always | never（电池槽检查策略）
   "autoCompatibility": true,    // 1.1.0：自动接管"machinery 标签 + 有夜间周期回调"的机器（含其它 Mod 机器）
+  "autoBatteryCheck": true,     // 自动接管的机器：有电池槽但没插电池 → 视为没电暂停（没有电池槽的机器不受影响）
   "autoExclude": [ "vending_machine" ],  // 自动接管排除名单，支持结尾 * 通配
   "machines": [
     { "id": "printer", "enabled": true },   // 支持结尾 * 通配

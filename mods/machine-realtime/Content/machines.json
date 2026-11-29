@@ -8,6 +8,7 @@
   "catchUpOnNight": false,
   "batteryCheck": "auto",
   "autoCompatibility": true,
+  "autoBatteryCheck": true,
   "autoExclude": [ "vending_machine" ],
   "machines": [
     { "id": "printer", "enabled": true, "secondsPerCycle": 0, "speed": 0 },

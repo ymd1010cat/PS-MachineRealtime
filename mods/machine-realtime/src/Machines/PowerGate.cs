@@ -34,7 +34,7 @@ namespace MachineRealtime
             "furnace",        // 熔炉也有电池插槽（用户确认要求走电池门；原版回调内部不查电池，但统一门控更一致）
         };
 
-        public static PauseReason Check(GameItem machine, BatteryPolicy policy)
+        public static PauseReason Check(GameItem machine, BatteryPolicy policy, bool forceBatteryGate = false)
         {
             if (machine == null) return PauseReason.NoRun;
 
@@ -78,6 +78,9 @@ namespace MachineRealtime
 
             bool batteryRequired = IsBatteryDriven(machine);
             if (policy == BatteryPolicy.Always) batteryRequired = true;
+            // 批量兼容的第三方机器：一般也吃电池（有电池槽却空着 → 没电），
+            // 由配置 autoBatteryCheck 控制（默认 true）；没有电池槽的机器不受影响。
+            if (forceBatteryGate && batterySlot != null) batteryRequired = true;
 
             if (policy != BatteryPolicy.Never && batteryRequired)
             {

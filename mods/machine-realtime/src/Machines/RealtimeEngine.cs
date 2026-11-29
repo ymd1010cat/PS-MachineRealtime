@@ -181,7 +181,7 @@ namespace MachineRealtime
             if (rule == null || !rule.enabled) return;
             if (!RuleSet.HasCycleHandler(item)) return;
 
-            PauseReason reason = PowerGate.Check(item, _rules.BatteryCheck);
+            PauseReason reason = PowerGate.Check(item, _rules.BatteryCheck, rule.auto && _rules.AutoBatteryCheck);
             if (reason != PauseReason.None)
             {
                 MachineState.SetPaused(item, reason);
@@ -194,12 +194,15 @@ namespace MachineRealtime
             if (seconds <= 0.1f) return;
             float speed = _rules.SpeedOf(rule);
             bool progressType = item.IsTag(Tags.ProgressTypeMachine);
+            // 批量兼容的第三方机器：即使它带"进度型"标签，也统一走 WorkDetector 的
+            // 物品/标签签名判定（否则无料时原版状态可能一直停在 WORKING，UI 会误显示"运行中"）。
+            bool useWorkDetector = !progressType || rule.auto;
 
             // 非进度型机器（熔炉等）：用"库存签名"判断有没有料在干活。
             //  - 玩家放料/取料（快速签名变化）→ 从 0 开始计时，等满一个周期才产出（不做即时结算，
             //    否则熔炉会"瞬间完成"；这是和进度型机器 kickstart 语义不同的地方）；
             //  - 连续几次周期回调都没有改变任何物品/标签 → 判定空闲，UI 显示"等待原料"，进度条不再假走。
-            if (!progressType)
+            if (useWorkDetector)
             {
                 if (WorkDetector.QuickChanged(item))
                 {
@@ -223,7 +226,8 @@ namespace MachineRealtime
             // 不等下一个周期，立刻调用一次原版回调把工序启动起来（否则最多要等满一圈才反应）。
             // 用 10 秒冷却防止"条件看似满足但原版仍不启动"时每帧反复调用。
             bool kickstarted = false;
-            if (item.IsTag(Tags.ProgressTypeMachine) && ProgressStartReady(item))
+            // 自动接管的第三方机器不做 kickstart：它们的启动条件未知，强行调用可能反复空转。
+            if (!rule.auto && item.IsTag(Tags.ProgressTypeMachine) && ProgressStartReady(item))
             {
                 float now = Time.unscaledTime;
                 float lastKick;
@@ -254,8 +258,8 @@ namespace MachineRealtime
                 // 非进度型机器：先做赃物刷新（原版 EndNight 的前置步骤），再取签名；
                 // 否则赃物标签的变化会被误判成"这台机器干活了"，空闲检测永远不触发。
                 if (!progressType && _rules.UpdateStolenOnCycle) VanillaCycle.UpdateStolen(item);
-                string sigBefore = progressType ? null : WorkDetector.FullSignature(item);
-                VanillaCycle.Invoke(item, _rules.SimulateNightContext, progressType && _rules.UpdateStolenOnCycle);
+                string sigBefore = useWorkDetector ? WorkDetector.FullSignature(item) : null;
+                VanillaCycle.Invoke(item, _rules.SimulateNightContext, useWorkDetector && _rules.UpdateStolenOnCycle);
                 MachineState.BumpCycle(item);
                 MachineState.WriteLastDay(item);
                 CyclesInvoked++;
@@ -264,7 +268,7 @@ namespace MachineRealtime
                           + "  " + before + " -> " + after);
                 MachineState.WriteAcc(item, acc);   // 周期结算立即落盘
 
-                if (!progressType)
+                if (useWorkDetector)
                 {
                     WorkDetector.OnCycle(item, sigBefore);
                     if (WorkDetector.IsIdle(item))

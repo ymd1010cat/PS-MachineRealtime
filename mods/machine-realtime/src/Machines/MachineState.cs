@@ -181,7 +181,7 @@ namespace MachineRealtime
                 {
                     try
                     {
-                        PauseReason live = PowerGate.Check(item, rules.BatteryCheck);
+                        PauseReason live = PowerGate.Check(item, rules.BatteryCheck, rule != null && rule.auto && rules.AutoBatteryCheck);
                         if (live != PauseReason.None)
                         {
                             st.Paused = true;
@@ -191,8 +191,8 @@ namespace MachineRealtime
                     catch (Exception) { }
                 }
                 st.ProgressType = item.IsTag(Tags.ProgressTypeMachine);
-                // 进度型：STATE_READY/非工作 = 空闲；非进度型：由 WorkDetector 的 MR_IDLE 标记判定
-                st.Idle = st.ProgressType ? !IsWorking(item) : IsIdle(item);
+                // 进度型：STATE_READY/非工作 = 空闲；非进度型或自动接管的第三方机器：由 WorkDetector 的 MR_IDLE 判定
+                st.Idle = IsIdle(item) || (st.ProgressType && !IsWorking(item));
 
                 if (st.ProgressType)
                 {

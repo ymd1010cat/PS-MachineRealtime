@@ -23,6 +23,8 @@ namespace MachineRealtime
         public string batteryCheck = "auto";       // auto | always | never（电池槽检查策略）
         // 批量兼容：自动接管"带 machinery 标签 + 有夜间周期回调"的机器（含其它 Mod 加的机器）
         public bool autoCompatibility = true;
+        // 自动接管的第三方机器是否强制"有电池槽就必须有电"（默认 true；没有电池槽的机器不受影响）
+        public bool autoBatteryCheck = true;
         // 自动接管排除名单（支持结尾 * 通配）；默认排除售货机（其回调是真实售卖结算）
         public string[] autoExclude = new string[] { "vending_machine" };
         public MachineRule[] machines = new MachineRule[0];
@@ -71,6 +73,9 @@ namespace MachineRealtime
 
         /// <summary>批量兼容开关：默认 true —— 自动接管"machinery 标签 + 有夜间周期回调"的机器。</summary>
         public bool AutoCompatibility = true;
+
+        /// <summary>自动接管的第三方机器是否强制"有电池槽就必须有电"（默认 true）。</summary>
+        public bool AutoBatteryCheck = true;
 
         /// <summary>自动接管排除名单（identifier，支持结尾 * 通配）。</summary>
         public readonly List<string> AutoExclude = new List<string> { "vending_machine" };
@@ -164,6 +169,7 @@ namespace MachineRealtime
             CatchUpOnNight = file.catchUpOnNight;
             BatteryCheck = ParseBatteryPolicy(file.batteryCheck);
             AutoCompatibility = file.autoCompatibility;
+            AutoBatteryCheck = file.autoBatteryCheck;
             AutoExclude.Clear();
             if (file.autoExclude != null)
             {
