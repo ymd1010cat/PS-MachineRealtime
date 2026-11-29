@@ -39,9 +39,11 @@
 1. 改 `manifest.xml` `<ModVersion>` + `src/ModEntry.cs` `ModInfo.Version`；
 2. 更新 `CHANGELOG.md`；
 3. 重新构建 DLL → 覆盖 `dist/workshop/content/MachineRealtime.dll`；
+   - **从 1.2 起**：工坊 `content/` 不再放 `README.md` 与 `CHANGELOG.md`（玩家没必要下载完整文档，省 ~15 KB）；
+     这两个文档只保留在仓库与手动安装 zip 里；
 4. 若功能/特性有变，重跑 `scripts/make_workshop_cover.py`（封面版本无关，可长期复用）；
 5. `workshop_build_item` 同一 vdf（publishedfileid 已填）→ 等"最新版本"批准；
-6. 重新打包 `dist/machine_realtime-<版本>.zip` 供手动安装。
+6. 重新打包 `dist/machine_realtime-<版本>.zip` 供手动安装（zip 内保留完整文档）。
 
 ## 备选渠道
 
