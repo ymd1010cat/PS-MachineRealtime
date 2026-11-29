@@ -37,6 +37,17 @@ namespace MachineRealtime
         {
             try
             {
+                var aliveSet = alive as HashSet<GameItem>;
+                if (DiffLogged.Count > (aliveSet != null ? aliveSet.Count : alive.Count) + 4)
+                {
+                    var deadDiff = new List<GameItem>();
+                    foreach (GameItem key in DiffLogged.Keys)
+                    {
+                        if (key == null || !alive.Contains(key)) deadDiff.Add(key);
+                    }
+                    for (int i = 0; i < deadDiff.Count; i++) DiffLogged.Remove(deadDiff[i]);
+                }
+
                 if (States.Count <= alive.Count + 4) return;
                 var dead = new List<GameItem>();
                 foreach (GameItem key in States.Keys)

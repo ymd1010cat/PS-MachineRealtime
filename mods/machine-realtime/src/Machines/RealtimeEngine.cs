@@ -223,23 +223,38 @@ namespace MachineRealtime
             List<GameItem> found = MachineFinder.FindAll(_rules, _log);
             if (found != null && found.Count > 0) _machines.AddRange(found);
 
-            if (_acc.Count > _machines.Count + 4)
+            // 长游玩防泄漏：机器被卖掉/移除后，所有以 GameItem 为 key 的缓存都要清掉，
+            // 否则读档/换局/反复放置会不断累积旧实例（表现就是"越玩越卡"）。
+            var alive = new HashSet<GameItem>(_machines);
+            PruneDict(_acc, alive);
+            PruneDict(_lastKick, alive);
+            PruneDict(_autoProgSig, alive);
+            PruneDict(_autoProgMiss, alive);
+            PruneDict(_autoProbeTime, alive);
+            PruneDict(_autoProbeSig, alive);
+            PruneDict(_autoIdle, alive);
+            if (_autoProbed.Count > alive.Count + 4)
             {
-                var alive = new HashSet<GameItem>(_machines);
                 var dead = new List<GameItem>();
-                foreach (GameItem key in _acc.Keys)
+                foreach (GameItem key in _autoProbed)
                 {
                     if (!alive.Contains(key)) dead.Add(key);
                 }
-                for (int i = 0; i < dead.Count; i++) _acc.Remove(dead[i]);
-
-                var deadKick = new List<GameItem>();
-                foreach (GameItem key in _lastKick.Keys)
-                {
-                    if (!alive.Contains(key)) deadKick.Add(key);
-                }
-                for (int i = 0; i < deadKick.Count; i++) _lastKick.Remove(deadKick[i]);
+                for (int i = 0; i < dead.Count; i++) _autoProbed.Remove(dead[i]);
             }
+            try { WorkDetector.Prune(alive); } catch (Exception) { }
+        }
+
+        /// <summary>把字典里"已经不在引擎匹配结果里"的机器条目清掉（数量不大时跳过，避免每 2 秒白跑）。</summary>
+        private static void PruneDict<T>(Dictionary<GameItem, T> dict, HashSet<GameItem> alive)
+        {
+            if (dict == null || dict.Count <= alive.Count + 4) return;
+            var dead = new List<GameItem>();
+            foreach (GameItem key in dict.Keys)
+            {
+                if (key == null || !alive.Contains(key)) dead.Add(key);
+            }
+            for (int i = 0; i < dead.Count; i++) dict.Remove(dead[i]);
         }
 
         private float GetAcc(GameItem item)
