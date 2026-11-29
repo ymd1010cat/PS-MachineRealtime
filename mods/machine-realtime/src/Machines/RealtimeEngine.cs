@@ -19,6 +19,9 @@ namespace MachineRealtime
         private readonly List<GameItem> _machines = new List<GameItem>();
         private readonly Dictionary<GameItem, float> _acc = new Dictionary<GameItem, float>();
         private readonly Dictionary<GameItem, float> _lastKick = new Dictionary<GameItem, float>();
+        // 自动接管的"进度型"第三方机器：用原版进度值判断有没有真的在推进（避免其标签噪声导致误判）
+        private readonly Dictionary<GameItem, long> _autoProgSig = new Dictionary<GameItem, long>();
+        private readonly Dictionary<GameItem, int> _autoProgMiss = new Dictionary<GameItem, int>();
         private float _refreshTimer;
         private float _statusTimer;
         private float _heartbeatTimer;
@@ -61,6 +64,8 @@ namespace MachineRealtime
             _acc.Clear();
             _lastKick.Clear();
             _machines.Clear();
+            _autoProgSig.Clear();
+            _autoProgMiss.Clear();
             _persistTimer = 2f;
             try { WorkDetector.ResetAll(); } catch (Exception) { }
         }
@@ -194,9 +199,10 @@ namespace MachineRealtime
             if (seconds <= 0.1f) return;
             float speed = _rules.SpeedOf(rule);
             bool progressType = item.IsTag(Tags.ProgressTypeMachine);
-            // 批量兼容的第三方机器：即使它带"进度型"标签，也统一走 WorkDetector 的
-            // 物品/标签签名判定（否则无料时原版状态可能一直停在 WORKING，UI 会误显示"运行中"）。
-            bool useWorkDetector = !progressType || rule.auto;
+            // 进度型第三方机器：用"进度值是否变化"判断（它们的标签/子物品可能每秒被自带 Mod 刷新，
+            // 用签名会把噪声当成"在干活"，导致无料时一直显示运行中）。
+            bool autoProgress = rule.auto && progressType;
+            bool useWorkDetector = !progressType;
 
             // 非进度型机器（熔炉等）：用"库存签名"判断有没有料在干活。
             //  - 玩家放料/取料（快速签名变化）→ 从 0 开始计时，等满一个周期才产出（不做即时结算，
@@ -219,6 +225,26 @@ namespace MachineRealtime
                 {
                     MachineState.SetIdle(item, true);
                     return;
+                }
+            }
+
+            // 自动接管的进度型机器：跟踪原版进度值变化；连续 2 个周期进度不变 → 视为等待原料。
+            // 注意：此处**不 return**，仍按周期调用回调，这样放料后下一个周期就能检测到进度变化并恢复。
+            if (autoProgress)
+            {
+                long sig = AutoProgressSignature(item);
+                long prevSig;
+                bool changed = !_autoProgSig.TryGetValue(item, out prevSig) || prevSig != sig;
+                _autoProgSig[item] = sig;
+                if (changed)
+                {
+                    _autoProgMiss[item] = 0;
+                    if (WorkDetector.IsIdle(item) || MachineState.IsIdle(item))
+                    {
+                        WorkDetector.SetIdle(item, false);
+                        MachineState.SetIdle(item, false);
+                        _log?.Log(ModInfo.LogPrefix + "auto resume: " + SafeId(item) + " (progress advanced)");
+                    }
                 }
             }
 
@@ -259,6 +285,7 @@ namespace MachineRealtime
                 // 否则赃物标签的变化会被误判成"这台机器干活了"，空闲检测永远不触发。
                 if (!progressType && _rules.UpdateStolenOnCycle) VanillaCycle.UpdateStolen(item);
                 string sigBefore = useWorkDetector ? WorkDetector.FullSignature(item) : null;
+                long progBefore = autoProgress ? AutoProgressSignature(item) : 0;
                 VanillaCycle.Invoke(item, _rules.SimulateNightContext, useWorkDetector && _rules.UpdateStolenOnCycle);
                 MachineState.BumpCycle(item);
                 MachineState.WriteLastDay(item);
@@ -267,6 +294,32 @@ namespace MachineRealtime
                 _log?.Log(ModInfo.LogPrefix + "cycle fired: " + SafeId(item) + " (now " + CyclesInvoked + " total)"
                           + "  " + before + " -> " + after);
                 MachineState.WriteAcc(item, acc);   // 周期结算立即落盘
+
+                if (autoProgress)
+                {
+                    long progAfter = AutoProgressSignature(item);
+                    int miss;
+                    _autoProgMiss.TryGetValue(item, out miss);
+                    if (progAfter == progBefore)
+                    {
+                        miss++;
+                    }
+                    else
+                    {
+                        miss = 0;
+                        _autoProgSig[item] = progAfter;
+                    }
+                    _autoProgMiss[item] = miss;
+                    if (miss >= 1 && !WorkDetector.IsIdle(item))
+                    {
+                        WorkDetector.SetIdle(item, true);
+                        MachineState.SetIdle(item, true);
+                        _acc[item] = 0f;
+                        MachineState.WriteAcc(item, 0f);
+                        _log?.Log(ModInfo.LogPrefix + "auto idle: " + SafeId(item)
+                                  + " (progress unchanged after a cycle; waiting for materials)");
+                    }
+                }
 
                 if (useWorkDetector)
                 {
@@ -422,6 +475,17 @@ namespace MachineRealtime
         private static string SafeId(GameItem item)
         {
             try { return item.identifier ?? "?"; } catch (Exception) { return "?"; }
+        }
+
+        /// <summary>自动接管的进度型机器：只取原版进度值做签名（不掺入其它标签，避免第三方 Mod 每秒刷新造成噪声）。</summary>
+        private static long AutoProgressSignature(GameItem item)
+        {
+            try
+            {
+                var p = MachineProgressHelper.GetProgress(item);
+                return ((long)p.Item1 << 32) ^ (uint)p.Item2;
+            }
+            catch (Exception) { return 0L; }
         }
 
         /// <summary>进度型机器的 "state current/target" 摘要，用于日志对比周期调用前后的变化。</summary>
