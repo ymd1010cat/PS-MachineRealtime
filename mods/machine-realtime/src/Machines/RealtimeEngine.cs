@@ -208,11 +208,11 @@ namespace MachineRealtime
             //  - 玩家放料/取料（快速签名变化）→ 从 0 开始计时，等满一个周期才产出（不做即时结算，
             //    否则熔炉会"瞬间完成"；这是和进度型机器 kickstart 语义不同的地方）；
             //  - 连续几次周期回调都没有改变任何物品/标签 → 判定空闲，UI 显示"等待原料"，进度条不再假走。
-            if (useWorkDetector)
+            if (useWorkDetector && !rule.auto)
             {
-                if (WorkDetector.QuickChanged(item, rule.auto))
+                if (WorkDetector.QuickChanged(item))
                 {
-                    WorkDetector.Resync(item, rule.auto);
+                    WorkDetector.Resync(item);
                     WorkDetector.SetIdle(item, false);
                     MachineState.SetIdle(item, false);
                     _acc[item] = 0f;
@@ -226,6 +226,12 @@ namespace MachineRealtime
                     MachineState.SetIdle(item, true);
                     return;
                 }
+            }
+            else if (useWorkDetector)
+            {
+                // 自动接管的机器：空闲时**不 return**——仍按周期调用回调，
+                // 这样放料后下一个周期能检测到状态变化并自动恢复；UI 用 MR_IDLE 显示"等待原料"。
+                MachineState.SetIdle(item, WorkDetector.IsIdle(item));
             }
 
             // 自动接管的进度型机器：跟踪原版进度值变化；连续 2 个周期进度不变 → 视为等待原料。

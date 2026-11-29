@@ -81,8 +81,74 @@ namespace MachineRealtime
         }
 
         /// <summary>子物品 id + 数量的快速签名；变化通常意味着玩家放料/取料，需要立即 kickstart。
-        /// autoMode=true 时过滤掉电池/转换器/SiphonHub 代理等"每秒都会变"的子物品，避免误判成玩家操作。</summary>
+        /// autoMode=true 时返回 AutoSignature（只比机器自身标签/过滤后子物品），避免代理电池噪声。</summary>
         public static string QuickSignature(GameItem item, bool autoMode = false)
+        {
+            if (autoMode) return AutoSignature(item);
+            return ChildSignature(item, false);
+        }
+
+        /// <summary>完整签名：快速签名 + 机器与子物品的标签值（检测液体等"不改变物品数量"的变化）。
+        /// autoMode=true 时只比较"过滤后的子物品 id+数量"，不掺标签——第三方 Mod 常每秒刷自己的标签，
+        /// 掺进来会导致空闲检测永远不触发（表现为"无料也显示运行中"）。</summary>
+        public static string FullSignature(GameItem item, bool autoMode = false)
+        {
+            if (autoMode) return AutoSignature(item);
+            try
+            {
+                List<GameItem> children = item.FindAllChildItems();
+                if (children == null) return "";
+                children.Sort((a, b) => string.Compare(a.identifier, b.identifier, StringComparison.Ordinal));
+                var sb = new StringBuilder();
+                if (!autoMode) AppendTags(sb, item);
+                foreach (GameItem c in children)
+                {
+                    if (c == null) continue;
+                    if (autoMode && IsVolatileChild(item, c)) continue;
+                    sb.Append(c.identifier).Append('#').Append(c.unitCount).Append('|');
+                    if (!autoMode) AppendTags(sb, c);
+                }
+                return sb.ToString();
+            }
+            catch (Exception) { return ""; }
+        }
+
+        /// <summary>自动接管机器的专用签名：
+        /// 优先比对"机器自身的标签"（排除每秒刷新的供电/赃物类标签）——第三方机器一般把自己的进度/状态记在
+        /// 自己的标签里（例如 multi_desequencer 的 PROG_TAG），这样不会被"自动补料/代理电池"造成的子物品变化干扰；
+        /// 若机器没有任何可用标签，则退回"过滤后的子物品 id+数量"。</summary>
+        public static string AutoSignature(GameItem item)
+        {
+            try
+            {
+                var sb = new StringBuilder();
+                TagSystem state = item.state;
+                if (state != null && state.dict != null)
+                {
+                    var keys = new List<string>(state.dict.Keys);
+                    keys.Sort(StringComparer.Ordinal);
+                    foreach (string key in keys)
+                    {
+                        if (IsVolatileTag(key)) continue;
+                        TagState t;
+                        if (!state.dict.TryGetValue(key, out t) || t == null) continue;
+                        sb.Append(key).Append('=')
+                          .Append(t.valueEnabled ? 1 : 0).Append(',')
+                          .Append(t.valueInt).Append(',')
+                          .Append(t.valueFloat.ToString("0.###")).Append(',')
+                          .Append(t.valueBool ? 1 : 0).Append(',')
+                          .Append(t.valueString ?? "").Append(';');
+                    }
+                }
+                if (sb.Length > 0) return sb.ToString();
+
+                // 没有可用标签 → 退回子物品（已过滤易变项）
+                return ChildSignature(item, true);
+            }
+            catch (Exception) { return ""; }
+        }
+
+        private static string ChildSignature(GameItem item, bool autoMode)
         {
             try
             {
@@ -101,28 +167,20 @@ namespace MachineRealtime
             catch (Exception) { return ""; }
         }
 
-        /// <summary>完整签名：快速签名 + 机器与子物品的标签值（检测液体等"不改变物品数量"的变化）。
-        /// autoMode=true 时只比较"过滤后的子物品 id+数量"，不掺标签——第三方 Mod 常每秒刷自己的标签，
-        /// 掺进来会导致空闲检测永远不触发（表现为"无料也显示运行中"）。</summary>
-        public static string FullSignature(GameItem item, bool autoMode = false)
+        private static bool IsVolatileTag(string key)
         {
-            try
-            {
-                List<GameItem> children = item.FindAllChildItems();
-                if (children == null) return "";
-                children.Sort((a, b) => string.Compare(a.identifier, b.identifier, StringComparison.Ordinal));
-                var sb = new StringBuilder();
-                if (!autoMode) AppendTags(sb, item);
-                foreach (GameItem c in children)
-                {
-                    if (c == null) continue;
-                    if (autoMode && IsVolatileChild(item, c)) continue;
-                    sb.Append(c.identifier).Append('#').Append(c.unitCount).Append('|');
-                    if (!autoMode) AppendTags(sb, c);
-                }
-                return sb.ToString();
-            }
-            catch (Exception) { return ""; }
+            if (string.IsNullOrEmpty(key)) return true;
+            if (key.StartsWith("MR_", StringComparison.Ordinal)) return true;
+            string k = key.ToUpperInvariant();
+            if (k.Contains("POWER")) return true;
+            if (k.Contains("RECEIV")) return true;
+            if (k.Contains("STOLEN")) return true;
+            if (k.Contains("HEAT")) return true;
+            if (k.Contains("BLACKOUT")) return true;
+            if (k.Contains("SIPHON")) return true;
+            if (k.Contains("PROXY")) return true;
+            if (k.Contains("CONVERTER")) return true;
+            return false;
         }
 
         /// <summary>该子物品是否属于"每秒/每帧都会变化"的供电/代理类物品（自动接管时从签名里排除）。</summary>
