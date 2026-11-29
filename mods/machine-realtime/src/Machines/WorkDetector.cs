@@ -80,8 +80,9 @@ namespace MachineRealtime
             catch (Exception) { }
         }
 
-        /// <summary>子物品 id + 数量的快速签名；变化通常意味着玩家放料/取料，需要立即 kickstart。</summary>
-        public static string QuickSignature(GameItem item)
+        /// <summary>子物品 id + 数量的快速签名；变化通常意味着玩家放料/取料，需要立即 kickstart。
+        /// autoMode=true 时过滤掉电池/转换器/SiphonHub 代理等"每秒都会变"的子物品，避免误判成玩家操作。</summary>
+        public static string QuickSignature(GameItem item, bool autoMode = false)
         {
             try
             {
@@ -92,6 +93,7 @@ namespace MachineRealtime
                 foreach (GameItem c in children)
                 {
                     if (c == null) continue;
+                    if (autoMode && IsVolatileChild(item, c)) continue;
                     sb.Append(c.identifier).Append('#').Append(c.unitCount).Append(';');
                 }
                 return sb.ToString();
@@ -99,8 +101,10 @@ namespace MachineRealtime
             catch (Exception) { return ""; }
         }
 
-        /// <summary>完整签名：快速签名 + 机器与子物品的标签值（检测液体等"不改变物品数量"的变化）。</summary>
-        public static string FullSignature(GameItem item)
+        /// <summary>完整签名：快速签名 + 机器与子物品的标签值（检测液体等"不改变物品数量"的变化）。
+        /// autoMode=true 时只比较"过滤后的子物品 id+数量"，不掺标签——第三方 Mod 常每秒刷自己的标签，
+        /// 掺进来会导致空闲检测永远不触发（表现为"无料也显示运行中"）。</summary>
+        public static string FullSignature(GameItem item, bool autoMode = false)
         {
             try
             {
@@ -108,16 +112,39 @@ namespace MachineRealtime
                 if (children == null) return "";
                 children.Sort((a, b) => string.Compare(a.identifier, b.identifier, StringComparison.Ordinal));
                 var sb = new StringBuilder();
-                AppendTags(sb, item);
+                if (!autoMode) AppendTags(sb, item);
                 foreach (GameItem c in children)
                 {
                     if (c == null) continue;
+                    if (autoMode && IsVolatileChild(item, c)) continue;
                     sb.Append(c.identifier).Append('#').Append(c.unitCount).Append('|');
-                    AppendTags(sb, c);
+                    if (!autoMode) AppendTags(sb, c);
                 }
                 return sb.ToString();
             }
             catch (Exception) { return ""; }
+        }
+
+        /// <summary>该子物品是否属于"每秒/每帧都会变化"的供电/代理类物品（自动接管时从签名里排除）。</summary>
+        private static bool IsVolatileChild(GameItem machine, GameItem child)
+        {
+            try
+            {
+                if (child == null) return true;
+                string id = child.identifier;
+                if (string.IsNullOrEmpty(id)) return true;
+
+                GameSlotInventory batterySlot = MachineHelper.GetBatterySlot(machine);
+                if (batterySlot != null && batterySlot.childItem == child) return true;
+
+                if (id == "current_converter") return true;
+                if (id.IndexOf("siphon", StringComparison.OrdinalIgnoreCase) >= 0) return true;
+                if (id.IndexOf("proxy", StringComparison.OrdinalIgnoreCase) >= 0) return true;
+                if (id.IndexOf("battery", StringComparison.OrdinalIgnoreCase) >= 0) return true;
+                if (id.StartsWith("energy_cell", StringComparison.OrdinalIgnoreCase)) return true;
+                return false;
+            }
+            catch (Exception) { return false; }
         }
 
         private static void AppendTags(StringBuilder sb, GameItem item)
@@ -147,11 +174,11 @@ namespace MachineRealtime
         }
 
         /// <summary>快速签名变化 → 返回 true（表示玩家放了料/取了料，应当立即 kickstart）。</summary>
-        public static bool QuickChanged(GameItem item)
+        public static bool QuickChanged(GameItem item, bool autoMode = false)
         {
             try
             {
-                string quick = QuickSignature(item);
+                string quick = QuickSignature(item, autoMode);
                 State s = Get(item);
                 bool changed = s.Quick != null && s.Quick != quick;
                 s.Quick = quick;
@@ -159,7 +186,7 @@ namespace MachineRealtime
                 {
                     s.Idle = false;
                     s.Misses = 0;
-                    s.Full = FullSignature(item);
+                    s.Full = FullSignature(item, autoMode);
                 }
                 return changed;
             }
@@ -171,15 +198,15 @@ namespace MachineRealtime
         /// <summary>周期回调执行后调用：对比完整签名判断这次是否真的干活。同步更新快速签名，避免
         /// "自己的产出改变了子物品列表 → 下一帧又被当成玩家放料" 的连锁误判。
         /// beforeSignature 由调用方在 invoke 之前取（避免把我们自己的 MR_* 标签写入算作"有变化"）。</summary>
-        public static void OnCycle(GameItem item, string beforeSignature)
+        public static void OnCycle(GameItem item, string beforeSignature, bool autoMode = false)
         {
             try
             {
                 State s = Get(item);
                 string before = beforeSignature ?? s.Full;
-                string after = FullSignature(item);
+                string after = FullSignature(item, autoMode);
                 s.Full = after;
-                s.Quick = QuickSignature(item);
+                s.Quick = QuickSignature(item, autoMode);
                 if (before != null && before == after)
                 {
                     s.Misses++;
@@ -229,13 +256,13 @@ namespace MachineRealtime
         }
 
         /// <summary>外部（kickstart 等）改变机器状态后，把签名重新对齐，避免把自身改动误判成"玩家操作"。</summary>
-        public static void Resync(GameItem item)
+        public static void Resync(GameItem item, bool autoMode = false)
         {
             try
             {
                 State s = Get(item);
-                s.Quick = QuickSignature(item);
-                s.Full = FullSignature(item);
+                s.Quick = QuickSignature(item, autoMode);
+                s.Full = FullSignature(item, autoMode);
                 s.Misses = 0;
             }
             catch (Exception) { }

@@ -210,9 +210,9 @@ namespace MachineRealtime
             //  - 连续几次周期回调都没有改变任何物品/标签 → 判定空闲，UI 显示"等待原料"，进度条不再假走。
             if (useWorkDetector)
             {
-                if (WorkDetector.QuickChanged(item))
+                if (WorkDetector.QuickChanged(item, rule.auto))
                 {
-                    WorkDetector.Resync(item);
+                    WorkDetector.Resync(item, rule.auto);
                     WorkDetector.SetIdle(item, false);
                     MachineState.SetIdle(item, false);
                     _acc[item] = 0f;
@@ -284,7 +284,7 @@ namespace MachineRealtime
                 // 非进度型机器：先做赃物刷新（原版 EndNight 的前置步骤），再取签名；
                 // 否则赃物标签的变化会被误判成"这台机器干活了"，空闲检测永远不触发。
                 if (!progressType && _rules.UpdateStolenOnCycle) VanillaCycle.UpdateStolen(item);
-                string sigBefore = useWorkDetector ? WorkDetector.FullSignature(item) : null;
+                string sigBefore = useWorkDetector ? WorkDetector.FullSignature(item, rule.auto) : null;
                 long progBefore = autoProgress ? AutoProgressSignature(item) : 0;
                 VanillaCycle.Invoke(item, _rules.SimulateNightContext, useWorkDetector && _rules.UpdateStolenOnCycle);
                 MachineState.BumpCycle(item);
@@ -323,7 +323,7 @@ namespace MachineRealtime
 
                 if (useWorkDetector)
                 {
-                    WorkDetector.OnCycle(item, sigBefore);
+                    WorkDetector.OnCycle(item, sigBefore, rule.auto);
                     if (WorkDetector.IsIdle(item))
                     {
                         _acc[item] = 0f;
@@ -392,6 +392,7 @@ namespace MachineRealtime
                               + " " + converter
                               + " paused=" + MachineState.IsPaused(item)
                               + (MachineState.IsPaused(item) ? "(" + MachineState.ReadPauseReason(item) + ")" : "")
+                              + " idle=" + MachineState.IsIdle(item)
                               + (rule != null && rule.auto ? " (auto)" : ""));
                 }
                 catch (Exception) { }
