@@ -171,7 +171,10 @@ namespace MachineRealtime
 
                 st.Seconds = rules.SecondsOf(rule);
                 if (st.Seconds <= 0.1f) st.Seconds = 60f;
-                st.Acc = ReadAcc(item);
+                // 优先读引擎内存里的实时累积值（帧级更新），避免每 2 秒落盘导致的进度条跳变
+                st.Acc = RealtimeEngine.Current != null
+                    ? RealtimeEngine.Current.GetLiveAcc(item)
+                    : ReadAcc(item);
                 st.Paused = IsPaused(item);
                 st.Reason = st.Paused ? ReadPauseReason(item) : PauseReason.None;
 

@@ -41,6 +41,9 @@ namespace MachineRealtime
         /// <summary>玩家用快捷键（空格）手动暂停实时推进；全局生效，不写入存档。</summary>
         public static bool ManualPause;
 
+        /// <summary>当前引擎实例（Tooltip 读取"实时累积值"用，避免 2 秒落盘造成的进度跳变）。</summary>
+        public static RealtimeEngine Current;
+
         /// <summary>玩家设置引用（热键调速用）。</summary>
         public ModSettings Settings;
 
@@ -49,6 +52,19 @@ namespace MachineRealtime
             _rules = rules;
             _guard = guard;
             _log = log;
+            Current = this;
+        }
+
+        /// <summary>读"当前实时累积秒数"：优先内存值（帧级平滑），没有再退回标签。</summary>
+        public float GetLiveAcc(GameItem item)
+        {
+            try
+            {
+                float value;
+                if (_acc.TryGetValue(item, out value)) return value;
+                return MachineState.ReadAcc(item);
+            }
+            catch (Exception) { return 0f; }
         }
 
         public IEnumerator Run()
