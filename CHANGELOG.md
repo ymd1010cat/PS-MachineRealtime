@@ -2,6 +2,25 @@
 
 本项目采用语义化版本。日期为本地时间。
 
+## 1.1.0 — 2026-11-29
+
+### 新增
+
+- **批量兼容（自动接管）**：`autoCompatibility` 默认开启，自动扫描所有带 `machinery` 标签、且挂有
+  夜间周期回调（`onCycleEnd{Early,Normal,Late}SlotItemFunc`）的机器——**包括其它 Mod 添加的机器**——
+  自动生成规则并实时推进；日志会打印 `auto rule added: <id>`。
+- **排除名单**：`autoExclude`（默认 `vending_machine`，支持结尾 `*` 通配）；
+- **持久化关闭**：在 `machines` 里写 `{ "id": "<identifier>", "enabled": false }` 即可永久阻止自动接管
+  （显式规则永远优先），`reload rules` 或重启后生效。
+- **三段周期重放**：一次实时周期按原版 EndNight 顺序重放 `Early → Normal → Late`，
+  只挂 Early/Late 的第三方机器也能被正确驱动。
+- `status` 日志对自动接管的机器追加 `(auto)` 标记。
+
+### 兼容性 / 行为
+
+- 原版 6 台机器行为不变（它们有显式规则）。
+- 第三方机器若自带状态机/自动补料，可能与实时化产生交互差异，可先在 `autoExclude` 排除再观察。
+
 ## 1.0.0 — 2026-11-28
 
 首个正式版本。把《深空当铺：可能是偷的》(Probably Stolen 0.46D, Mono) 中原本"只在过夜结算时工作"的

@@ -21,6 +21,10 @@ namespace MachineRealtime
         public bool updateStolenOnCycle = true;    // 与原版 EndNight 对齐：先 StolenHelper.UpdateStolenItem
         public bool catchUpOnNight = false;        // 过夜时是否补一个周期（默认不补）
         public string batteryCheck = "auto";       // auto | always | never（电池槽检查策略）
+        // 批量兼容：自动接管"带 machinery 标签 + 有夜间周期回调"的机器（含其它 Mod 加的机器）
+        public bool autoCompatibility = true;
+        // 自动接管排除名单（支持结尾 * 通配）；默认排除售货机（其回调是真实售卖结算）
+        public string[] autoExclude = new string[] { "vending_machine" };
         public MachineRule[] machines = new MachineRule[0];
     }
 
@@ -30,7 +34,10 @@ namespace MachineRealtime
         public string id = "";
         public bool enabled = true;
         public float secondsPerCycle = 0f;         // 0 = 用全局值
-        public float speed = 0f;                   // 0 = 用全局 globalSpeed
+        public float speed = 0f;                   // 0 = 用全局 speed
+
+        /// <summary>运行时标记：该规则由自动兼容生成（不来自配置文件）。</summary>
+        [JsonIgnore] public bool auto;
 
         /// <summary>支持结尾 * 的通配（例如 "printer*"）。</summary>
         public bool Matches(string identifier)
@@ -61,6 +68,12 @@ namespace MachineRealtime
         public bool UpdateStolenOnCycle = true;
         public bool CatchUpOnNight = false;
         public BatteryPolicy BatteryCheck = BatteryPolicy.Auto;
+
+        /// <summary>批量兼容开关：默认 true —— 自动接管"machinery 标签 + 有夜间周期回调"的机器。</summary>
+        public bool AutoCompatibility = true;
+
+        /// <summary>自动接管排除名单（identifier，支持结尾 * 通配）。</summary>
+        public readonly List<string> AutoExclude = new List<string> { "vending_machine" };
 
         /// <summary>ModConfig 里"一圈秒数"的覆盖值（&gt;0 时优先于 JSON 的全局 secondsPerCycle）。</summary>
         public float SecondsOverride = 0f;
@@ -150,6 +163,15 @@ namespace MachineRealtime
             UpdateStolenOnCycle = file.updateStolenOnCycle;
             CatchUpOnNight = file.catchUpOnNight;
             BatteryCheck = ParseBatteryPolicy(file.batteryCheck);
+            AutoCompatibility = file.autoCompatibility;
+            AutoExclude.Clear();
+            if (file.autoExclude != null)
+            {
+                foreach (string s in file.autoExclude)
+                {
+                    if (!string.IsNullOrEmpty(s)) AutoExclude.Add(s.Trim());
+                }
+            }
             if (SecondsOverride > 0.1f) DefaultSeconds = SecondsOverride;
 
             Rules.Clear();
@@ -160,10 +182,12 @@ namespace MachineRealtime
                     if (r != null && !string.IsNullOrEmpty(r.id)) Rules.Add(r);
                 }
             }
-            if (Rules.Count == 0)
+            if (Rules.Count == 0 && !AutoCompatibility)
             {
-                _log.Warning(ModInfo.LogPrefix + "config has no machines; nothing will be driven until you add some.");
+                _log.Warning(ModInfo.LogPrefix + "config has no machines and autoCompatibility is off; nothing will be driven.");
             }
+            _log.Log(ModInfo.LogPrefix + "auto compatibility = " + AutoCompatibility
+                     + (AutoExclude.Count > 0 ? ", exclude[" + string.Join(",", AutoExclude.ToArray()) + "]" : ""));
         }
 
         private static BatteryPolicy ParseBatteryPolicy(string value)
@@ -198,6 +222,80 @@ namespace MachineRealtime
                 if (r != null && r.enabled && r.Matches(identifier)) return r;
             }
             return null;
+        }
+
+        /// <summary>显式规则匹配（含 enabled=false 的条目）——用于让配置文件里的"关闭"永久优先生效。</summary>
+        public MachineRule ExplicitMatch(string identifier)
+        {
+            if (string.IsNullOrEmpty(identifier)) return null;
+            for (int i = 0; i < Rules.Count; i++)
+            {
+                MachineRule r = Rules[i];
+                if (r != null && !r.auto && r.Matches(identifier)) return r;
+            }
+            return null;
+        }
+
+        /// <summary>批量兼容：机器带 machinery 标签且有任意一段夜间周期回调，即视为"有工作方式"。</summary>
+        public static bool HasCycleHandler(GameItem item)
+        {
+            if (item == null) return false;
+            try
+            {
+                return item.onCycleEndEarlySlotItemFunc != null
+                       || item.onCycleEndSlotItemFunc != null
+                       || item.onCycleEndLateSlotItemFunc != null;
+            }
+            catch (Exception) { return false; }
+        }
+
+        /// <summary>identifier 是否在自动接管排除名单里（支持结尾 * 通配）。</summary>
+        public bool IsAutoExcluded(string identifier)
+        {
+            if (string.IsNullOrEmpty(identifier)) return true;
+            for (int i = 0; i < AutoExclude.Count; i++)
+            {
+                string pattern = AutoExclude[i];
+                if (string.IsNullOrEmpty(pattern)) continue;
+                if (pattern.EndsWith("*", StringComparison.Ordinal))
+                {
+                    if (identifier.StartsWith(pattern.Substring(0, pattern.Length - 1), StringComparison.OrdinalIgnoreCase)) return true;
+                }
+                else if (string.Equals(pattern, identifier, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// 解析某台机器最终用哪条规则：
+        ///   ① 配置里有显式规则 → 用它（enabled=false 时返回 null，即持久化关闭）；
+        ///   ② 否则若开启批量兼容、未排除、且有周期回调 → 自动生成一条规则；
+        ///   ③ 都不满足 → null（不接管）。
+        /// </summary>
+        public MachineRule ResolveFor(GameItem item)
+        {
+            if (item == null) return null;
+            string id = null;
+            try { id = item.identifier; } catch (Exception) { }
+            if (string.IsNullOrEmpty(id)) return null;
+
+            MachineRule explicitRule = ExplicitMatch(id);
+            if (explicitRule != null) return explicitRule.enabled ? explicitRule : null;
+
+            if (!AutoCompatibility) return null;
+            if (IsAutoExcluded(id)) return null;
+            if (!HasCycleHandler(item)) return null;
+
+            MachineRule existing = Match(id);
+            if (existing != null) return existing;
+
+            var rule = new MachineRule { id = id, enabled = true, secondsPerCycle = 0f, speed = 0f, auto = true };
+            Rules.Add(rule);
+            _log.Log(ModInfo.LogPrefix + "auto rule added: " + id + " (machinery tag + night cycle handler)");
+            return rule;
         }
 
         public float SecondsOf(MachineRule rule)

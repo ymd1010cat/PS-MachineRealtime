@@ -175,9 +175,11 @@ namespace MachineRealtime
 
         private void Step(GameItem item, float dt, bool persist)
         {
-            MachineRule rule = _rules.Match(item.identifier);
+            // ResolveFor：显式规则优先；没有显式规则时按批量兼容策略自动接管
+            // （machinery 标签 + 至少一段夜间周期回调 + 不在 autoExclude 名单）。
+            MachineRule rule = _rules.ResolveFor(item);
             if (rule == null || !rule.enabled) return;
-            if (item.onCycleEndSlotItemFunc == null) return;
+            if (!RuleSet.HasCycleHandler(item)) return;
 
             PauseReason reason = PowerGate.Check(item, _rules.BatteryCheck);
             if (reason != PauseReason.None)
@@ -311,7 +313,7 @@ namespace MachineRealtime
                         }
                         catch (Exception) { }
                     }
-                    MachineRule rule = _rules.Match(id);
+                    MachineRule rule = _rules.ResolveFor(item);
                     string diag = item.IsTag(Tags.ProgressTypeMachine) ? ProgressDiag(item) : "";
                     string converter = PowerGate.DescribeConverter(item);
                     string canPower = "?";
@@ -332,7 +334,8 @@ namespace MachineRealtime
                               + (string.IsNullOrEmpty(diag) ? "" : " diag[" + diag + "]")
                               + " " + converter
                               + " paused=" + MachineState.IsPaused(item)
-                              + (MachineState.IsPaused(item) ? "(" + MachineState.ReadPauseReason(item) + ")" : ""));
+                              + (MachineState.IsPaused(item) ? "(" + MachineState.ReadPauseReason(item) + ")" : "")
+                              + (rule != null && rule.auto ? " (auto)" : ""));
                 }
                 catch (Exception) { }
             }

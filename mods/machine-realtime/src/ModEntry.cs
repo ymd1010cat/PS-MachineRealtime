@@ -10,7 +10,7 @@ namespace MachineRealtime
     {
         public const string Id = "machine_realtime";
         public const string DisplayName = "机器实时运转 | Realtime Machines";
-        public const string Version = "1.0.0";
+        public const string Version = "1.1.0";
         public const string LogPrefix = "[MachineRealtime] ";
     }
 

@@ -58,9 +58,9 @@ namespace MachineRealtime
             if (!_rules.EnsureLoaded()) return;
             if (!item.IsTag(Tags.Machinery)) return;
 
-            MachineRule rule = _rules.Match(item.identifier);
+            MachineRule rule = _rules.ResolveFor(item);
             if (rule == null || !rule.enabled) return;
-            if (item.onCycleEndSlotItemFunc == null) return;
+            if (!RuleSet.HasCycleHandler(item)) return;
 
             MachineStatus st = MachineState.Describe(item, rule, _rules);
             if (st.Unknown)

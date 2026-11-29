@@ -1,5 +1,5 @@
 {
-  "_comment": "M3: 打印机 + 蒸发器 + 水分收集器 + 净水器 + 解序器 + 熔炉 默认开启；自动售货机默认关闭（它结算的是销售，不是生产，需要时手动开）。改 JSON 需重启。",
+  "_comment": "实时化配置。autoCompatibility=true 时会自动接管所有带 machinery 标签且有夜间周期回调的机器（含其它 Mod 添加的机器）；autoExclude 为排除名单（支持结尾 * 通配，默认排除售货机——它结算的是销售）。要永久关闭某台机器：在 machines 里加一条 { \"id\": \"机器identifier\", \"enabled\": false }，显式规则优先于自动接管。改 JSON 后在调试面板 reload rules 或重启生效。",
   "enabled": true,
   "secondsPerCycle": 60,
   "globalSpeed": 1.0,
@@ -7,6 +7,8 @@
   "updateStolenOnCycle": true,
   "catchUpOnNight": false,
   "batteryCheck": "auto",
+  "autoCompatibility": true,
+  "autoExclude": [ "vending_machine" ],
   "machines": [
     { "id": "printer", "enabled": true, "secondsPerCycle": 0, "speed": 0 },
     { "id": "desequencer", "enabled": true, "secondsPerCycle": 0, "speed": 0 },

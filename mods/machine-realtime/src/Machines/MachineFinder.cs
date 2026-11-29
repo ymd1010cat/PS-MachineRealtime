@@ -30,9 +30,11 @@ namespace MachineRealtime
                 try
                 {
                     if (!item.IsTag(Tags.Machinery)) continue;
-                    string id = item.identifier;
-                    if (rules.Match(id) == null) continue;
-                    if (item.onCycleEndSlotItemFunc == null) continue;   // 没有夜间回调 → 不属于本方案
+                    // 关键：ResolveFor 会在"无显式规则"时按批量兼容策略自动生成规则
+                    // （带 machinery 标签 + 至少一段夜间周期回调，且不在排除名单）。
+                    MachineRule rule = rules.ResolveFor(item);
+                    if (rule == null || !rule.enabled) continue;
+                    if (!RuleSet.HasCycleHandler(item)) continue;
                     result.Add(item);
                 }
                 catch (Exception) { }
@@ -40,7 +42,7 @@ namespace MachineRealtime
             return result;
         }
 
-        /// <summary>列出"是机器、有夜间回调、但没有规则匹配"的机器（调试用）。</summary>
+        /// <summary>列出"是机器、有夜间回调、但没有被接管（无显式规则且未自动接管）"的机器（调试用）。</summary>
         public static List<string> FindUnmatched(RuleSet rules, ModLog log)
         {
             var names = new List<string>();
@@ -65,9 +67,9 @@ namespace MachineRealtime
                 try
                 {
                     if (!item.IsTag(Tags.Machinery)) continue;
-                    if (item.onCycleEndSlotItemFunc == null) continue;
+                    if (!RuleSet.HasCycleHandler(item)) continue;
                     string id = item.identifier ?? "?";
-                    if (rules != null && rules.Match(id) != null) continue;
+                    if (rules != null && rules.ResolveFor(item) != null) continue;
                     if (seen.Add(id)) names.Add(id);
                 }
                 catch (Exception) { }

@@ -28,11 +28,13 @@ namespace MachineRealtime
                     UpdateStolen(machine);
                 }
 
-                Action<GameItem, GameInventory, SlotMarker> handler = machine.onCycleEndSlotItemFunc;
-                if (handler != null)
-                {
-                    handler(machine, machine.parentInventory, machine.GetIncompleteSlotInInventory());
-                }
+                // 原版 EndNight 对每台机器按 Early → Normal → Late 顺序各派发一次；
+                // 一次实时周期等价于"过一夜"，所以这里也按同样顺序重放三段（存在的才调）。
+                // 单段机器（大多数店内机器只有 Normal）行为与之前一致；
+                // 只挂 Early/Late 的第三方机器也能被批量兼容接管。
+                CallPhase(machine, machine.onCycleEndEarlySlotItemFunc);
+                CallPhase(machine, machine.onCycleEndSlotItemFunc);
+                CallPhase(machine, machine.onCycleEndLateSlotItemFunc);
             }
             finally
             {
@@ -41,6 +43,16 @@ namespace MachineRealtime
                     try { CurrentConverterHelper.isNightCycle = previousNight; } catch (Exception) { }
                 }
             }
+        }
+
+        private static void CallPhase(GameItem machine, Action<GameItem, GameInventory, SlotMarker> handler)
+        {
+            if (machine == null || handler == null) return;
+            try
+            {
+                handler(machine, machine.parentInventory, machine.GetIncompleteSlotInInventory());
+            }
+            catch (Exception) { }
         }
 
         /// <summary>单独执行赃物状态刷新（原版 EndNight 在派发机器回调前会做）。

@@ -7,19 +7,23 @@
 > 当前版本：**1.0.0**（P0/P1/P2 实机验收全部通过）
 > 历史：M1 加载 + 机器清单 dump；M2 实时推进 + 过夜屏蔽 + 电力门控 + tooltip；M3/M4 多机器 + 状态 UI + 材料感知。
 
-## 实时化做了什么（1.0.0）
+## 实时化做了什么（1.1.0）
 
 1. **实时推进**：每帧累加 `Time.deltaTime`，每 `secondsPerCycle`（默认 **60 秒**，ModConfig 可调 5~900）执行一次该机器原版的
-   `onCycleEndSlotItemFunc` —— 也就是把"过一夜做一次"改成"每 60 秒做一次"，产出/耗料/配方全部走原版代码。
-2. **过夜不双产出**：`ModHook.OnGoingSleepEarly` 时把已接管机器的三段 `onCycleEnd*` 临时摘掉，
+   `onCycleEnd{Early,Normal,Late}SlotItemFunc`（按原版 EndNight 顺序重放）—— 也就是把"过一夜做一次"改成"每 60 秒做一次"，
+   产出/耗料/配方全部走原版代码。
+2. **批量兼容（1.1.0 新增）**：`autoCompatibility` 默认开启——自动扫描所有带 `machinery` 标签、且挂有夜间周期回调的机器
+   （包括其它 Mod 添加的机器），自动纳管并实时推进；`autoExclude` 可排除（默认排除 `vending_machine`）。
+   想永久关闭某台机器：在 `machines` 里加一条 `{ "id": "xxx", "enabled": false }`，显式规则优先于自动接管。
+3. **过夜不双产出**：`ModHook.OnGoingSleepEarly` 时把已接管机器的三段 `onCycleEnd*` 临时摘掉，
    `OnGoingSleepLate` 再还原 → 过夜那次原版派发被跳过；关闭实时驱动时不再屏蔽（回到纯原版行为）。
-3. **电力门控（只判断、不扣电）**：机器开关 → 能源转换器（转换器服务 + 店铺电源）→ 机器电池门
+4. **电力门控（只判断、不扣电）**：机器开关 → 能源转换器（转换器服务 + 店铺电源）→ 机器电池门
    （`MachineHelper.CanPower`，转换器不能绕过）→ 店铺电网。没电 = 暂停并显示原因，进度保留，来电继续。
-4. **tooltip 进度条**：`ModHook.OnCreateTooltipLate` + 原版 `RichTextBuilder.AddProgressBar`，
+5. **tooltip 进度条**：`ModHook.OnCreateTooltipLate` + 原版 `RichTextBuilder.AddProgressBar`，
    显示 运行中/等待原料/已暂停（原因）/未知状态/输出槽已满 + 进度百分比与剩余秒数。
-5. **材料感知**：非进度型机器（熔炉等）用物品/标签签名判断有没有料，无料显示"等待原料"，不再假走进度条。
-5. **状态持久化**：全部写在机器自己的 `TagSystem` 新标签里（`MR_ACC` / `MR_CYCLE` / `MR_PAUSED` /
-   `MR_LAST_DAY`），随存档自动保存，不改原版字段、原版读不到也不影响。
+6. **材料感知**：非进度型机器（熔炉等）用物品/标签签名判断有没有料，无料显示"等待原料"，不再假走进度条。
+7. **状态持久化**：全部写在机器自己的 `TagSystem` 新标签里（`MR_ACC` / `MR_CYCLE` / `MR_PAUSED` /
+   `MR_IDLE` / `MR_LAST_DAY`），随存档自动保存，不改原版字段、原版读不到也不影响。
 
 ## 配置
 
@@ -45,16 +49,20 @@
   "updateStolenOnCycle": true,  // 与原版 EndNight 对齐：先 StolenHelper.UpdateStolenItem
   "catchUpOnNight": false,      // 过夜是否补一个周期（默认不补，夜里就是暂停）
   "batteryCheck": "auto",       // auto | always | never（电池槽检查策略）
+  "autoCompatibility": true,    // 1.1.0：自动接管"machinery 标签 + 有夜间周期回调"的机器（含其它 Mod 机器）
+  "autoExclude": [ "vending_machine" ],  // 自动接管排除名单，支持结尾 * 通配
   "machines": [
     { "id": "printer", "enabled": true },   // 支持结尾 * 通配
     { "id": "furnace",  "enabled": true },
-    { "id": "evaporator", "enabled": false }
+    { "id": "evaporator", "enabled": false } // 显式 enabled:false 优先于自动接管（持久化关闭）
   ]
 }
 ```
 
-- 改 JSON 需要**重启游戏**；想临时调速度用 ModConfig 的"一圈秒数"即可（立即生效）。
+- 改 JSON 后可用调试命令 `machine-realtime: reload rules` 立即生效，或重启游戏。
 - 只想测试、不想等？用调试命令 `machine-realtime: force one cycle`（立即推进一次）。
+- `autoCompatibility=true` 时，日志会出现 `auto rule added: <id> (...)`；想永久关闭某台自动接管的机器，
+  在 `machines` 里加 `{ "id": "<identifier>", "enabled": false }` 即可（显式规则永远优先）。
 
 ## 调试控制台命令（Mods 面板 → 该 mod → Debug，或游戏内 Quantum Console）
 
