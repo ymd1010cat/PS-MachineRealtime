@@ -169,7 +169,7 @@ namespace MachineRealtime
             {
                 if (item == null || rules == null) { st.Unknown = true; return st; }
 
-                st.Seconds = rules.SecondsOf(rule);
+                st.Seconds = MachineSpeed.EffectiveSeconds(item, rules.SecondsOf(rule));
                 if (st.Seconds <= 0.1f) st.Seconds = 60f;
                 // 优先读引擎内存里的实时累积值（帧级更新），避免每 2 秒落盘导致的进度条跳变
                 st.Acc = RealtimeEngine.Current != null

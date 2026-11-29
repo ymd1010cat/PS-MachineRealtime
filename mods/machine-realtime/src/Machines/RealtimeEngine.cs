@@ -26,6 +26,8 @@ namespace MachineRealtime
         private readonly Dictionary<GameItem, float> _autoProbeTime = new Dictionary<GameItem, float>();
         private readonly Dictionary<GameItem, string> _autoProbeSig = new Dictionary<GameItem, string>();
         private readonly HashSet<GameItem> _autoProbed = new HashSet<GameItem>();
+        // 每台机器的"暂停实时"状态（来自机器窗口按钮）
+        private readonly HashSet<GameItem> _machinePaused = new HashSet<GameItem>();
         // 自动机器的"等待原料"显示状态（由探针/周期结果决定；与 WorkDetector 内部状态解耦，避免读档重置丢失）
         private readonly Dictionary<GameItem, bool> _autoIdle = new Dictionary<GameItem, bool>();
         private float _refreshTimer;
@@ -65,6 +67,21 @@ namespace MachineRealtime
                 return MachineState.ReadAcc(item);
             }
             catch (Exception) { return 0f; }
+        }
+
+        /// <summary>某台机器是否被玩家在机器窗口里单独暂停。</summary>
+        public bool IsMachinePaused(GameItem item)
+        {
+            try { return item != null && _machinePaused.Contains(item); }
+            catch (Exception) { return false; }
+        }
+
+        public void SetMachinePaused(GameItem item, bool paused)
+        {
+            if (item == null) return;
+            if (paused) _machinePaused.Add(item);
+            else _machinePaused.Remove(item);
+            _log?.Log(ModInfo.LogPrefix + "machine pause = " + paused + " : " + SafeId(item));
         }
 
         public IEnumerator Run()
@@ -139,6 +156,7 @@ namespace MachineRealtime
             _autoProbeSig.Clear();
             _autoProbed.Clear();
             _autoIdle.Clear();
+            _machinePaused.Clear();
             _persistTimer = 2f;
             try { WorkDetector.ResetAll(); } catch (Exception) { }
         }
@@ -233,6 +251,7 @@ namespace MachineRealtime
             PruneDict(_autoProbeTime, alive);
             PruneDict(_autoProbeSig, alive);
             PruneDict(_autoIdle, alive);
+            _machinePaused.RemoveWhere(delegate(GameItem key) { return key == null || !alive.Contains(key); });
             if (_autoProbed.Count > alive.Count + 4)
             {
                 var dead = new List<GameItem>();
@@ -279,6 +298,11 @@ namespace MachineRealtime
                 MachineState.SetPaused(item, PauseReason.Manual);
                 return;
             }
+            if (IsMachinePaused(item))
+            {
+                MachineState.SetPaused(item, PauseReason.Manual);
+                return;
+            }
 
             PauseReason reason = PowerGate.Check(item, _rules.BatteryCheck, rule.auto && _rules.AutoBatteryCheck);
             if (reason != PauseReason.None)
@@ -291,6 +315,8 @@ namespace MachineRealtime
             // 不能因为 STATE_READY 就跳过周期调用：原版很多机器是在周期回调里才启动工序的。
             float seconds = _rules.SecondsOf(rule);
             if (seconds <= 0.1f) return;
+            // 按机器自身加工速度（效率类模组/升级会改变 CURRENT_PROCESSING_SPEED_TAG）换算实时周期
+            seconds = MachineSpeed.EffectiveSeconds(item, seconds);
             float speed = _rules.SpeedOf(rule);
             bool progressType = item.IsTag(Tags.ProgressTypeMachine);
             // 进度型第三方机器：用"进度值是否变化"判断（它们的标签/子物品可能每秒被自带 Mod 刷新，
@@ -529,7 +555,7 @@ namespace MachineRealtime
                     catch (Exception) { }
                     _log?.Log(ModInfo.LogPrefix + "status " + id
                               + ": acc=" + GetAcc(item).ToString("0.0")
-                              + "/" + _rules.SecondsOf(rule).ToString("0") + "s"
+                              + "/" + MachineSpeed.EffectiveSeconds(item, _rules.SecondsOf(rule)).ToString("0") + "s"
                               + " state=" + state + " progress=" + progress
                               + " canPower=" + canPower + " battery=" + battery
                               + " batteryDriven=" + PowerGate.IsBatteryDriven(item)

@@ -37,3 +37,7 @@ rt_ui_output_blocked_detail,Completion blocked: empty the output slot first
 rt_paused_manual,Manually paused (press Space to resume)
 rt_opt_hotkeys,Enable hotkeys (Space pause / - = speed)
 rt_opt_hotkeys_tip,Space pauses/resumes real-time processing; -/= adjusts seconds per cycle. Ignored while typing or dragging items.
+rt_btn_pause,Pause real-time processing
+rt_btn_pause_tip,Pauses real-time processing for this machine only (vanilla overnight settlement is unaffected).
+rt_opt_pausebutton,Show 'Pause real-time processing' toggle in machine windows
+rt_opt_pausebutton_tip,Disable to stop injecting the toggle into machine windows; you can still pause everything with Space.

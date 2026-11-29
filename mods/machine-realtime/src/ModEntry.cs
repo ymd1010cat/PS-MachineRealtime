@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using HarmonyLib;
 using UnityEngine;
 
 namespace MachineRealtime
@@ -70,6 +71,8 @@ namespace MachineRealtime
             {
                 Tooltip.Install();
             }
+            try { MachineWindowPausePatch.Install(new Harmony("mod.machine_realtime.window")); }
+            catch (Exception) { }
 
             DebugCommands.Install(Log, Engine, Guard, Rules, StartDump);
             try

@@ -14,6 +14,7 @@ namespace MachineRealtime
         public ConfigEntry<bool> EngineEnabled;
         public ConfigEntry<bool> TestModeDisableCustomers;
         public ConfigEntry<bool> HotkeysEnabled;
+        public ConfigEntry<bool> MachinePauseButton;
 
         private bool _applied;
         private bool _engineApplied;
@@ -46,6 +47,9 @@ namespace MachineRealtime
                 s.HotkeysEnabled = cfg.Define("hotkeys_enabled", true, ModInfo.DisplayName,
                     () => ModHelper.GetLocalized(ModInfo.Id, "rt_opt_hotkeys", new object[0]),
                     () => ModHelper.GetLocalized(ModInfo.Id, "rt_opt_hotkeys_tip", new object[0]), false);
+                s.MachinePauseButton = cfg.Define("machine_pause_button", true, ModInfo.DisplayName,
+                    () => ModHelper.GetLocalized(ModInfo.Id, "rt_opt_pausebutton", new object[0]),
+                    () => ModHelper.GetLocalized(ModInfo.Id, "rt_opt_pausebutton_tip", new object[0]), false);
             }
             catch (Exception e)
             {
@@ -83,6 +87,11 @@ namespace MachineRealtime
         public bool GetHotkeysEnabled()
         {
             try { return HotkeysEnabled == null || HotkeysEnabled.Value; } catch { return true; }
+        }
+
+        public bool GetMachinePauseButton()
+        {
+            try { return MachinePauseButton == null || MachinePauseButton.Value; } catch { return true; }
         }
 
         public int GetSecondsPerCycle()

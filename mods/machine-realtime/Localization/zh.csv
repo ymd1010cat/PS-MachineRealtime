@@ -37,3 +37,7 @@ rt_ui_output_blocked_detail,完成被阻塞：清空输出槽后才会完成
 rt_paused_manual,手动暂停（空格恢复）
 rt_opt_hotkeys,启用快捷键（空格暂停 / - = 调速）
 rt_opt_hotkeys_tip,空格暂停/恢复实时推进；减号/等号调整一圈秒数。打字或拖动物品时自动忽略。
+rt_btn_pause,暂停实时推进
+rt_btn_pause_tip,只暂停这台机器的实时推进（不影响原版过夜结算）。
+rt_opt_pausebutton,在机器窗口显示「暂停实时推进」按钮
+rt_opt_pausebutton_tip,关闭后机器窗口不再注入暂停按钮；可改用空格暂停全部机器。
