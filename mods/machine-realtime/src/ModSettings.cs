@@ -47,7 +47,7 @@ namespace MachineRealtime
                 s.HotkeysEnabled = cfg.Define("hotkeys_enabled", true, ModInfo.DisplayName,
                     () => ModHelper.GetLocalized(ModInfo.Id, "rt_opt_hotkeys", new object[0]),
                     () => ModHelper.GetLocalized(ModInfo.Id, "rt_opt_hotkeys_tip", new object[0]), false);
-                s.MachinePauseButton = cfg.Define("machine_pause_button", true, ModInfo.DisplayName,
+                s.MachinePauseButton = cfg.Define("machine_pause_button", false, ModInfo.DisplayName,
                     () => ModHelper.GetLocalized(ModInfo.Id, "rt_opt_pausebutton", new object[0]),
                     () => ModHelper.GetLocalized(ModInfo.Id, "rt_opt_pausebutton_tip", new object[0]), false);
             }
